@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f18"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <meta name="description" content="查看河南大学金明校区图书馆数字重建进度，探索八层空间与现场录像选帧。"><meta property="og:title" content="金明图书馆 · 重建现场"><meta property="og:description" content="八层空间、CAD 图纸与现场记录"><meta property="og:type" content="website"><title>金明图书馆 · 重建现场</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M3 11L18 3l15 8-15 8zM3 18l15 8 15-8M3 25l15 8 15-8' stroke='%235ef3cc' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=7714f688b1">
+<link rel="stylesheet" href="studio.css?v=46889365d6">
 </head><body>
 <svg id="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
@@ -33,7 +33,7 @@
  <div class="rail" id="rail" aria-label="选择模型楼层"></div>
  <div class="tools"><button data-view="up" aria-label="放大"><svg><use href="#plus"/></svg></button><button data-view="down" aria-label="缩小"><svg><use href="#minus"/></svg></button><button data-view="reset" aria-label="恢复视角"><svg><use href="#refresh"/></svg></button><button data-view="expand" aria-label="切换大图"><svg><use href="#expand"/></svg></button></div>
  <div class="modelbottom"><div><button class="line btn" id="wire"><svg><use href="#cube"/></svg>线框</button><button class="btn" id="overlay" aria-pressed="false" title="在原稿上试叠本层 CAD">叠 CAD</button><label id="spread">间距<input title="拉开楼层" id="gap" type="range" min="1" max="22" value="9" step="0.5"></label></div>
- <div id="studyTools" hidden><button id="studyCut" class="btn" aria-pressed="false">原切片</button><button id="studyTop" class="btn">俯视</button></div>
+ <div id="studyTools" hidden><button id="studyConflict" class="btn" aria-pressed="false" aria-label="叠加 V4 楼梯中间平台" title="叠加 V4 楼梯中间平台" hidden>叠<span> V4 </span>平台</button><button id="studyCut" class="btn" aria-pressed="false">原切片</button><button id="studyTop" class="btn">俯视</button></div>
  <a href="#plans" id="toPlan">查看平面图 <svg><use href="#open"/></svg></a></div>
  <div id="datum" hidden><span>试叠 · 平面位置暂定</span><button id="zswitch" title="点击切换高程基准">按本层对齐</button><button id="overInfo" aria-label="查看试叠依据"><svg><use href="#info"/></svg></button></div>
  <span class="hint" id="hint">拖动旋转 · 双击复位</span>
@@ -43,7 +43,7 @@
  <div class="topline"><span class="eyebrow">空间核查</span><button id="closeStudy">返回进度 <svg><use href="#arrow"/></svg></button></div>
  <h2 id="studyHeading"></h2>
  <div id="studyPlan"><canvas id="studyMap" role="img" aria-label="图纸与楼梯投影，北向上"></canvas><span>北 ↑</span></div>
- <div id="studyKey"><span></span><span></span></div>
+ <div id="studyKey"><span></span><span></span><span id="conflictKey" hidden>V4 平台与交点</span></div>
  <div id="studyReadout"></div>
  <p id="studySummary"></p><p id="studyIssue"></p>
  <div class="studyActions"><button class="btn" id="inspectPlan">查看局部图纸</button><button id="inspectOther">看东侧 B</button><button id="studyHow">核查依据 <svg><use href="#info"/></svg></button></div>
@@ -102,5 +102,5 @@
 <dialog id="modal"><div id="inside"></div><button id="x" class="btn" aria-label="关闭"><svg><use href="#cross"/></svg></button></dialog>
 <div id="toast" aria-live="polite"></div>
 <noscript>请在浏览器中启用 JavaScript 以查看楼层和进度。</noscript>
-<script type="module" src="app.js?v=7714f688b1"></script>
+<script type="module" src="app.js?v=46889365d6"></script>
 </body></html>

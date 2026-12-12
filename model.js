@@ -117,6 +117,43 @@ function parts(bin,book){
  return {out,tops,sourceTriangles:count/3}
 }
 
+// Intersect each pair of shared CAD axes with the actual upward V4 surfaces.
+// Include only a single verified rectangular landing made from two triangles.
+// Do not move the mesh in Z or extrapolate above 8F.
+function landingChecks(out,shafts){
+ if(!shafts?.shared)return []
+ const intervals=[]
+ for(let f=1;f<shafts.z.length;f++){
+  const pair=[]
+  for(const [j,side] of ['N','S'].entries()){
+   const row=out.find(r=>r.key===f+side)
+   if(!row)return []
+   const axes=shafts.shared[j].map(([l,b,r,t])=>[(l+r)/2,(b+t)/2])
+   const dv=new DataView(row.raw.buffer,row.raw.byteOffset,row.t*10),faces=[]
+   for(let i=0;i<dv.byteLength;i+=30){
+    if(dv.getInt8(i+8)!==127)continue
+    const z=dv.getInt16(i+4,true)
+    if(z!==dv.getInt16(i+14,true)||z!==dv.getInt16(i+24,true))continue
+    const top=z*1000/256
+    if(top<=shafts.z[f-1]||top>=shafts.z[f])continue
+    const tri=[i,i+10,i+20].map(p=>[35850+dv.getInt16(p,true)*1000/256,41250+dv.getInt16(p+2,true)*1000/256])
+    const xs=tri.map(p=>p[0]),ys=tri.map(p=>p[1])
+    const rect=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]
+    if(axes.every(([x,y])=>rect[0]<x&&x<rect[2]&&rect[1]<y&&y<rect[3]))faces.push({tri,top,rect})
+   }
+   if(faces.length!==2)return []
+   const {top,rect}=faces[0]
+   const corners=faces.flatMap(({tri})=>tri)
+   const span=(x,y)=>corners.filter(p=>p[0]===x&&p[1]===y).length
+   const a=span(rect[0],rect[1]),b=span(rect[2],rect[3]),c=span(rect[0],rect[3]),d=span(rect[2],rect[1])
+   if(faces[1].top!==top||a!==b||c!==d||a+c!==3||!a||!c||faces.some(({tri})=>new Set(tri.map(String)).size!==3))return []
+   pair.push({rect,top,axes,side,f})
+  }
+  intervals.push(pair)
+ }
+ return intervals
+}
+
 export async function renderModel(el,rev,book,shafts){
  const canvas=el.querySelector('#mesh'), gl=canvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:false,alpha:true,premultipliedAlpha:false})
  // Software WebGL fallbacks can also struggle to tessellate the entire
@@ -150,6 +187,7 @@ export async function renderModel(el,rev,book,shafts){
  const bin=await res.arrayBuffer()
  if(book&&!book.hash.startsWith(rev))throw Error('模型版本不符')
  const {out,tops,sourceTriangles}=parts(bin,book)
+ const landings=landingChecks(out,shafts)
  el.dataset.triangles=sourceTriangles
  let view=[],uniform={},program
  if(gl){
@@ -181,7 +219,7 @@ export async function renderModel(el,rev,book,shafts){
   else view.push(row)
  }
  for(const part of view)if(clips.has(part.key))clips.get(part.key).hull=part.hull
- let study='E',slice=false
+ let study='E',slice=false,conflict=false
  let w=0,h=0,pr=1,f=0,mode='split',blue=false,yaw=-2.57,pitch=.49,space=9,target=9,zoom=1,pan=[0,0],frame=0,count=0,shown=true
  const ax=gl&&['xyz','normal','kind'].map(x=>gl.getAttribLocation(program,x))
  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -196,7 +234,8 @@ export async function renderModel(el,rev,book,shafts){
   const inspecting=mode==='study',key=f+study
   if(inspecting&&study==='L'){
    if(gl){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
-   drawStack({ctx,ink,w,h,pr,yaw,pitch,zoom,pan,shafts,f,slice})
+   drawStack({ctx,ink,w,h,pr,yaw,pitch,zoom,pan,shafts,f,slice,landings:conflict?landings:[]})
+   el.dataset.crossings=conflict?landings.flat().reduce((n,p)=>n+p.axes.length,0):0
    el.dataset.study='L';el.dataset.treads='0';el.dataset.cad='off';el.dataset.lifts='stack';el.dataset.frames=++count
    return
   }
@@ -301,6 +340,7 @@ export async function renderModel(el,rev,book,shafts){
    ink.restore()
   }
   el.dataset.study=inspecting?key:'off'
+  el.dataset.crossings=0
   el.dataset.treads=inspecting?book.groups[key][slice?1:0]:0
   el.dataset.lifts=lifts?'v4':'off'
   el.dataset.frames=++count
@@ -351,12 +391,12 @@ export async function renderModel(el,rev,book,shafts){
   queue()
  }
  size()
- return {projectLines,tops,front(){yaw=-Math.PI;pitch=.09;zoom=1;pan=[0,0];queue()},top(){yaw=-Math.PI/2;pitch=Math.PI/2;zoom=1;pan=[0,0];queue()},west(){centerWest=true;yaw=-Math.PI/2;pitch=1.32;zoom=1;pan=[0,0];queue()},set(state){
+ return {projectLines,tops,landings,front(){yaw=-Math.PI;pitch=.09;zoom=1;pan=[0,0];queue()},top(){yaw=-Math.PI/2;pitch=Math.PI/2;zoom=1;pan=[0,0];queue()},west(){centerWest=true;yaw=-Math.PI/2;pitch=1.32;zoom=1;pan=[0,0];queue()},set(state){
     lifts=state.west||null
     if(!lifts&&centerWest)reset()
     f=state.floor;blue=state.line;showCad=state.overlay;byFloor=state.byFloor
     const refocus=(mode==='solo')!==(state.mode==='solo')||(mode==='study')!==(state.mode==='study')||state.mode==='study'&&study!==state.study
-    mode=state.mode;study=state.study;slice=state.slice
+    mode=state.mode;study=state.study;slice=state.slice;conflict=state.conflict
     if(refocus)reset()
     target=mode==='split'?state.gap:0
     if(mode==='solo'||mode==='study')space=target
@@ -366,7 +406,7 @@ export async function renderModel(el,rev,book,shafts){
 }
 // Orthographic reading of the two west groups. Floor z values are from the
 // drawings. The shared prisms denote overlap of the plan references only.
-function drawStack({ctx:c,ink,w,h,pr,yaw,pitch,zoom,pan,shafts,f,slice}){
+function drawStack({ctx:c,ink,w,h,pr,yaw,pitch,zoom,pan,shafts,f,slice,landings}){
  for(const a of [c,ink]){
   a.setTransform(pr,0,0,pr,0,0);a.clearRect(0,0,w,h)
  }
@@ -419,6 +459,21 @@ function drawStack({ctx:c,ink,w,h,pr,yaw,pitch,zoom,pan,shafts,f,slice}){
    for(const r of item.boxes)path(corners(r,z),selected?'#fffacb':tint[j]+(slice?'fe':'bd'),selected?'#ffe7915a':tint[j]+'20',selected?2:1)
    for(const segment of item.liftDoors)path(segment.map(p=>[...p,z]),selected?'#ffbb63':'#ffcf93ca',null,selected?3.5:2)
   })
+ }
+ if(landings.length){
+  const active=Math.min(f,landings.length)
+  c.save()
+  for(const {rect,top,axes,f:lower} of landings.flat()){
+   const hot=active===lower
+   path(corners(rect,top),hot?'#ffb19b':'#ff8f868c',hot?'#fa684dcc':'#ff634143',hot?1.7:1)
+   for(const [x,y] of axes){
+    const [u,v]=map([x,y,top])
+    c.beginPath();c.arc(u,v,hot?3.4:2,0,Math.PI*2)
+    c.fillStyle=hot?'#fff0e1':'#ff8c80';c.fill()
+    c.strokeStyle=hot?'#b83121':'#52212a';c.lineWidth=hot?1.7:.8;c.stroke()
+   }
+  }
+  c.restore()
  }
  function label(text,p,color,em=false){
   const [x,y]=map(p)

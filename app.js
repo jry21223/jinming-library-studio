@@ -1,10 +1,10 @@
-import {renderModel} from './model.js?v=7714f688b1'
+import {renderModel} from './model.js?v=46889365d6'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], ID=s=>document.getElementById(s)
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>',num=x=>x.toLocaleString('en-US')
 const floorLabel=f=>f===0?'全':f===9?'RF':f+'F'
 const date=t=>new Date(new Date(t).getTime()+8*3600*1000).toISOString().slice(0,16).replace('T',' ')
 let status,view,imgIndex=0,busy=false,timer,vectorRev='',vectorRequest
-const building={mode:'split',floor:0,gap:9,line:false,overlay:false,byFloor:true,study:'E',slice:false}
+const building={mode:'split',floor:0,gap:9,line:false,overlay:false,byFloor:true,study:'E',slice:false,conflict:false}
 let level=3,variant='main',mode='mix',risk=false,testing=false,plan=null,pan=[0,0],mag=1,req=0
 function toast(t){$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3400)}
 function active(sel,key,v){$$(sel).forEach(b=>{let q=b.dataset[key]===String(v);b.classList.toggle('on',q);b.setAttribute('aria-pressed',String(q))})}
@@ -16,21 +16,22 @@ function studyBox(site){
  const y=site==='N'?63750:18750
  return studyEast?[63200,y-5550,77300,y+5550]:[16450,y-5550,31500,y+5550]
 }
-function openStudy(site='E',floor=level,scroll=true){
+function openStudy(site='E',floor=level,scroll=true,conflict=false){
  if(!status?.stairs)return
  unbig()
  if(floor<1||floor>8)floor=level
  if(site==='E'&&floor>4)floor=3
- Object.assign(building,{mode:'study',study:site,floor,slice:false,overlay:false})
+ Object.assign(building,{mode:'study',study:site,floor,slice:false,overlay:false,conflict:site==='L'&&conflict})
  studyEast=false
  if(floor!==level)loadPlan(floor)
  buildingUI()
  if(scroll)$('#scene').scrollIntoView({behavior:'instant'})
 }
 function studyLink(){
- const m=location.hash.match(/^#(lifts|stairs)(?:-([1-8])(?:-([ens]))?)?$/)
+ const m=location.hash.match(/^#(lifts|stairs)(?:-([1-8])(?:-([ens]|v4))?)?$/)
  if(!m)return false
- openStudy(m[1]==='lifts'?'L':(m[3]||'e').toUpperCase(),Number(m[2])||(m[1]==='lifts'?1:3))
+ if(m[3]&&(m[1]==='lifts')!==(m[3]==='v4'))return false
+ openStudy(m[1]==='lifts'?'L':(m[3]||'e').toUpperCase(),Number(m[2])||(m[1]==='lifts'?1:3),true,m[3]==='v4')
  return true
 }
 function studyUI(){
@@ -46,12 +47,20 @@ function studyUI(){
  active('#studyTypes button','site',s)
  const {slice}=building
  const key=f+s,stairs=status.stairs.groups[key]
+ const ready=!!view?.landings.length,compare=lift&&building.conflict&&ready,lower=Math.min(7,f)
+ $('#studyConflict').hidden=!lift
+ $('#studyConflict').disabled=!ready
+ $('#studyConflict').classList.toggle('on',compare)
+ $('#studyConflict').setAttribute('aria-pressed',String(compare))
+ $('#inspector').classList.toggle('difference',compare)
+ $('#conflictKey').hidden=!compare
  $('#studyHeading').textContent=f+'F · '+titleOf[s]
  const [sum,here]=lift?[4,4]:stairs
  const end=f===8?'屋面':(f+1)+'F'
- const bars=lift?['8','层连续定位','4','条井道参考轴']:[String(sum),'整段踏面',String(here),'原层切片保留']
+ const bars=compare?[view.landings.flat().length,'块中间平台',view.landings.flat().reduce((n,p)=>n+p.axes.length,0),'处参考轴交点']:lift?['8','层连续定位','4','条井道参考轴']:[String(sum),'整段踏面',String(here),'原层切片保留']
  $('#studyReadout').innerHTML=[0,2].map(j=>'<div class="inspectNum"><strong>'+bars[j]+'</strong>'+bars[j+1]+'</div>').join('')
  $('#studyCaption').textContent=lift?'1F 至 8F · '+(slice?'分层井框':'贯通位置示意')+' · '+f+'F 高亮':f+'F → '+end+' · '+titleOf[s]+' · '+(slice?'本层切片 '+here:'完整梯段 '+sum)+' 块踏面'
+ if(compare)$('#studyCaption').textContent=lower+'F → '+(lower+1)+'F · 橙红为 V4 平台 · 圆点为试叠交点'
  $('#studyKey span').textContent=lift?'南北对称交集':'本层 CAD'
  $('#studyKey span+span').textContent=lift?'本层井框':'V4 踏面投影'
  $('#studyCut').textContent=lift?(slice?'看贯通':'看分层'):(slice?'看完整梯段':'看原切片')
@@ -61,12 +70,17 @@ function studyUI(){
  $('#studyMap').setAttribute('aria-label',titleOf[s]+'，'+(lift?'两处双井并排放大':s==='E'?'中庭梯段对照':studyEast?'东侧 B 梯核查':'西侧 A 梯核查')+'，北向上')
  $('#inspectOther').hidden=lift||s==='E'
  $('#inspectOther').textContent=studyEast?'看西侧 A':'看东侧 B'
- const site=lift?'#lifts-'+f:'#stairs-'+f+'-'+s.toLowerCase()
+ const site=lift?'#lifts-'+f+(building.conflict?'-v4':''):'#stairs-'+f+'-'+s.toLowerCase()
  if(!location.hash||location.hash==='#scene'||/^#(stairs|lifts)/.test(location.hash))history.replaceState(null,'',site)
  if(lift){
   const note=['井道和候梯厅分开标，左右均从西门朝馆内辨认。','按隔墙识别双井，排除了轿厢符号。','前室朝中庭开门，另一端是窗。南侧外井靠近折痕，门位误差较大。','按两侧墙线转折分别定位井门。','前室向中庭和楼翼两端开门，通楼梯的侧门单独保留。','前室开口与井门分别定位。','附墙和成对柱位在折痕旁单独辨认。','井框与门线分层。上端只标到八楼楼面，井顶待核。']
   $('#studySummary').textContent='从西门向东，左北右南。两侧各两井，从一楼贯穿到八楼。'+note[f-1]
   $('#studyIssue').textContent='浅黄短线标门位，净宽待核。外侧横框仅标楼层高度。对称交集只供定位。V4 的井壁在层间仍有断带，原模型候梯厅在井道另一侧。'
+  if(compare){
+   $('#studySummary').textContent='西门进来左北右南，每侧两井，贯通一至八楼。图中高亮'+lower+'F 到 '+(lower+1)+'F 的两块平台。'+(f===8?'八楼显示下方一段，未向屋面延伸。':'')
+   $('#studyIssue').textContent='按暂定位置叠合，四条参考轴穿过 V4 平台，距平台东边仅 25 mm。图纸局部误差可能更大。交点用来查模型错位，现场是否相交仍待量测。'
+   $('#studyMap').setAttribute('aria-label',lower+'楼至'+(lower+1)+'楼中间平台的平面投影。北向上，左为北组，右为南组。每组标出两处试叠交点。')
+  }else if(view&&!ready)$('#studyIssue').textContent='未能从模型中复核全部平台，本次只显示图纸井道。'
  }else if(s==='E'){
   $('#studySummary').textContent='V4 南北各 25 块踏面，汇合处已到上一楼层。原切片把两端各两块踏面分给了上一层。'
   $('#studyIssue').textContent=f===4?'图纸能确认四楼接三楼的楼梯。从四楼再上五楼的对应关系仍待核。':f===1?'一楼图纸只显示南端西跑和北端东跑。断线外用虚线表示，平台位置还要核实。':'图纸和实拍支持两列梯段与半层平台。现有 V4 的汇合位置、标高与图纸推定有差别。'
@@ -90,6 +104,7 @@ function paintStudy(){
  a.scale(pr,pr)
  if(!plan||!view||level!==building.floor)return
  const {study:s,floor:f,slice}=building,lift=s==='L'
+ const pair=lift&&building.conflict?view.landings[Math.min(7,f)-1]:null
  const rect=(q)=>[[q[0],q[1]],[q[0],q[3]],[q[2],q[3]],[q[2],q[1]],[q[0],q[1]]]
  function cell(frame,l,t,width,height,tag,j){
   a.save();a.beginPath();a.rect(l,t,width,height);a.clip()
@@ -111,10 +126,15 @@ function paintStudy(){
    for(const door of plan.layers.liftDoor||[])stroke(door,'#a6edff',1.8)
   }
   if(lift){
+   if(pair)stroke(rect(pair[j].rect),'#ff8771',1.6,'#ff695646')
    for(const r of status.shafts.shared[j])stroke(rect(r),'#65f4d6',1,'#46d3ad55')
    const r=status.shafts.levels[f-1][j]
    for(const b of r.boxes)stroke(rect(b),'#ffb66d',1.75)
    for(const q of r.liftDoors){stroke(q,'#0a1826',5);stroke(q,'#fff6bf',3)}
+   if(pair)for(const [x,y] of pair[j].axes){
+    a.beginPath();a.arc(u+k*x,v-k*y,3.4,0,Math.PI*2)
+    a.fillStyle='#ff745d';a.fill();a.strokeStyle='#ffe4d1';a.lineWidth=1.5;a.stroke()
+   }
   }else{
    for(const [x,y,b,c,z,band] of view.tops[f+s]){
     if(slice&&band!==f)continue
@@ -128,18 +148,21 @@ function paintStudy(){
  if(lift){
   for(const j of [0,1]){
    const y=j?18750:63750
-   cell([19400,y-5100,27100,y+5100],j*w/2+6,13,w/2-12,h-38,j?'南侧 · 右':'北侧 · 左',j)
+   const area=pair?[17000,y-4620,24650,y+4620]:[19400,y-5100,27100,y+5100]
+   cell(area,j*w/2+6,13,w/2-12,h-38,j?'南侧 · 右':'北侧 · 左',j)
   }
  }else cell(studyBox(s),10,9,w-20,h-34,s==='E'?'中庭 · 北向上':studyEast?'东侧 B · 未检出同位梯段':'西侧 A · 暂定配准')
  cv.dataset.view=lift?f+'L':f+s+(studyEast?'B':'')
+ cv.dataset.interval=pair?String(pair[0].f):''
 }
 new ResizeObserver(paintStudy).observe($('#studyMap'))
 $('#studyTypes').onclick=e=>{const b=e.target.closest('[data-site]');if(b)openStudy(b.dataset.site,building.floor,false)}
 $('#studyCut').onclick=()=>{building.slice=!building.slice;buildingUI()}
+$('#studyConflict').onclick=()=>{building.conflict=!building.conflict;buildingUI()}
 $('#studyTop').onclick=()=>building.study==='L'?view?.front():view?.top()
 $('#inspectOther').onclick=()=>{studyEast=!studyEast;studyUI()}
 $('#closeStudy').onclick=()=>{$('[data-mode="split"]').click();choose(0)}
-$('#studyHow').onclick=()=>show('<h2>楼梯和电梯井的核查依据</h2><p>楼梯来自 V4 的实际三角面。按高度切片时，末级、平台或扶手可能落在另一层。完整梯段按出发楼层重新组合，八层另含通往屋面的末跑。原型的几何和标高保持原样。</p><h3>如何对照</h3><p>CAD 北向上。V4 踏面按东向加 35.85 m、北向加 41.25 m 试叠。模型与图纸尚未精确配准。未对应的楼梯和缺少的开口要继续核对实拍。</p><h3>电梯井</h3><p>逐层读取西侧两组双井，依照靠厅和靠翼的次序配对，南北对称核对。高亮框为各层图纸井框的共同范围。上端只画到八楼楼面，井顶和底坑仍待核查。原稿的前室与井壁另行检查。</p>')
+$('#studyHow').onclick=()=>show('<h2>楼梯和电梯井的核查依据</h2><p>楼梯来自 V4 的实际三角面。按高度切片时，末级、平台或扶手可能落在另一层。完整梯段按出发楼层重新组合，八层另含通往屋面的末跑。原型的几何和标高保持原样。</p><h3>如何对照</h3><p>CAD 北向上。V4 踏面按东向加 35.85 m、北向加 41.25 m 试叠。模型与图纸尚未精确配准。未对应的楼梯和缺少的开口要继续核对实拍。</p><h3>电梯井</h3><p>逐层读取西侧两组双井，依照靠厅和靠翼的次序配对，南北对称核对。高亮框为各层图纸井框的共同范围。上端只画到八楼楼面，井顶和底坑仍待核查。原稿的前室与井壁另行检查。</p><h3>叠 V4 平台</h3><p>从原楼梯网格逐组读取水平朝上的平台面，保留 V4 高程。每侧以两口井共同范围的中心各取一条竖线，圆点标出竖线穿过平台的位置。七段层间分别标出两块平台，八楼查看七楼到八楼。标高基准未统一，图示只供复核。</p>')
 $('#inspectPlan').onclick=()=>{
  unbig()
  if(building.study==='L')focusLift('both',building.floor)
@@ -589,7 +612,7 @@ document.addEventListener('click',e=>{
   const key=b.dataset.go
   if(key==='records'){jumpTo(b.closest('article').id);return}
   if(key==='west'){showEntrance();return}
-  if(/^(stairs|lifts)(?:-[1-8](?:-[ens])?)?$/.test(key)){
+  if(/^(stairs|lifts)(?:-[1-8](?:-[ens]|-v4)?)?$/.test(key)){
    history.replaceState(null,'','#'+key);studyLink();return
   }
   if(!isNaN(Number(key))){choose(Number(key));location.hash='plans'}
@@ -702,7 +725,7 @@ function renderLog(events){
   const notes=markup(article,'ul')
   for(const line of detail.match(/[^。！？\n]+[。！？]?/g)||[detail])markup(notes,'li','',line)
   const [,floor,wing]=go.split('-')
-  const label=go.startsWith('stairs-')?'核对 '+floor+'F '+titleOf[wing.toUpperCase()]:go.startsWith('lifts-')?'查看 '+floor+'F 电梯井':go==='stairs'?'核对楼梯':go==='lifts'?'查看贯通井道':go==='records'?'定位这条记录':go==='west'?'查看西门电梯间':go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
+  const label=go.endsWith('-v4')?'对照井道与楼梯平台':go.startsWith('stairs-')?'核对 '+floor+'F '+titleOf[wing.toUpperCase()]:go.startsWith('lifts-')?'查看 '+floor+'F 电梯井':go==='stairs'?'核对楼梯':go==='lifts'?'查看贯通井道':go==='records'?'定位这条记录':go==='west'?'查看西门电梯间':go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
   const related=markup(article,'button','related',label+' ')
   related.dataset.go=go;related.insertAdjacentHTML('beforeend',icon('open'))
  }

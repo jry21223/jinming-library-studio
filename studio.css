@@ -285,6 +285,12 @@ dialog.photo{width:min(1400px,96vw)}
 #studyKey{font-size:12px;color:var(--sub);gap:14px;margin:9px 0 13px;flex-wrap:wrap}
 #studyKey span:before{content:'';width:15px;height:2px;background:var(--teal);display:inline-block;vertical-align:middle;margin-right:6px}
 #studyKey span+span:before{background:var(--orange)}
+#studyKey #conflictKey:before{background:#ff826e}
+#studyConflict{color:#ffb5a7;border-color:#84554d}
+#studyConflict span{white-space:pre}
+#studyConflict.on{color:#ffddd1;background:#69352e;border-color:#ff9980}
+#inspector.difference #studyIssue,.difference .inspectNum:last-child strong{color:#ffb5a7}
+@media(max-width:410px){#studyConflict span{display:none}#model.inspecting #studyTools{gap:4px}#model.inspecting .modelbottom .btn{padding:0 6px}#model.inspecting .modelbottom a svg{display:none}}
 #studyReadout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #2b4056;border-bottom:1px solid #2b4056;padding:13px 0;gap:12px}
 .inspectNum{gap:8px;flex-wrap:wrap;font-size:12px;color:#bbd3e7;line-height:1.5}
 .inspectNum strong{font:500 23px/1.2 var(--mono);color:#eefaff}
