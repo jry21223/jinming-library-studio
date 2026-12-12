@@ -264,6 +264,21 @@ dialog.photo{width:min(1400px,96vw)}
 #liftPins span{font-size:12px;color:white;background:#142738;border-color:#466178;padding:4px 7px}
 #liftPins button:hover,#liftPins button[aria-pressed=true]{background:#7bf7da;color:#052821}
 .report .entryNote{line-height:1.7;color:#b3e4db;font-size:13px;margin:0 0 16px}
+#hallKey:not([hidden]),.hallLegend,.hallLegend span{display:flex;align-items:center}
+#hallKey{margin:0 0 12px;gap:7px 22px;flex-wrap:wrap;color:#d3e3ef;font-size:13px}
+.hallLegend{gap:16px}
+.hallLegend span{white-space:nowrap;gap:6px}
+.hallLegend span::before{content:"";width:11px;height:11px;background:#66f3d244;border:1px solid #52e5bb;border-radius:2px}
+.hallLegend span:nth-child(2)::before{background:#ffd49429;border-color:#ffc075}
+.hallLegend span:nth-child(n+3)::before{width:14px;height:3px;background:#78ffe0;border:none}
+.hallLegend span:nth-child(4)::before{background:#ffdf9b}
+#hallRoute{color:#a3c6cf}
+@media(max-width:540px){
+ #hallKey{margin:10px 0;font-size:12px}
+ .hallLegend{gap:12px}
+ .hallLegend span{gap:4px}
+ #hallKey.single:not([hidden])~.pair .sheet:not(.big){min-height:clamp(330px,100svh - 422px,480px)}
+}
 @media(max-width:760px){
  .planHead{margin-bottom:8px}
  #west-lifts{gap:5px;margin:0 0 7px}
