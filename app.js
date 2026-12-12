@@ -1,4 +1,4 @@
-import {renderModel} from './model.js?v=4134e7feb8'
+import {renderModel} from './model.js?v=27c1dbec63'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], ID=s=>document.getElementById(s)
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>',num=x=>x.toLocaleString('en-US')
 const floorLabel=f=>f===0?'全':f===9?'RF':f+'F'
@@ -422,6 +422,18 @@ async function layer(f,key){
  }
  return cache.get(id)
 }
+function drawingBounds(main){
+ // A calibrated photograph may be cropped inside the outer landings.
+ // Fit the drawing and the image together without shifting the image origin.
+ const [left,top,width,height]=main.box
+ let l=left,t=top,r=l+width,b=t-height
+ for(const key of ['cad','access','roof']){
+  for(const line of main.layers[key]||[])for(const [x,y] of line){
+   l=Math.min(l,x);t=Math.max(t,y);r=Math.max(r,x);b=Math.min(b,y)
+  }
+ }
+ return [l,t,r-l,t-b]
+}
 async function loadPlan(f,k='main',keep=false){
  const seq=++req;level=f;liftUI()
  active('#floors button','floor',level)
@@ -436,7 +448,7 @@ async function loadPlan(f,k='main',keep=false){
  try{
   const [main,alt]=await Promise.all([layer(f,'main'),variant==='main'?null:layer(f,variant)])
   if(req!==seq)return
-  plan={...(alt||main),layers:main.layers,main:main.box}
+  plan={...(alt||main),layers:main.layers,main:drawingBounds(main)}
   $('#planIssue').textContent='';$('#scale').hidden=false
   canvas.dataset.source=f+'-'+variant;draw();paintStudy()
  }catch(e){
