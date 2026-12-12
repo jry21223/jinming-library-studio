@@ -1,14 +1,154 @@
-import {renderModel} from './model.js?v=dbbbe39dee'
+import {renderModel} from './model.js?v=4134e7feb8'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], ID=s=>document.getElementById(s)
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>',num=x=>x.toLocaleString('en-US')
 const floorLabel=f=>f===0?'全':f===9?'RF':f+'F'
 const date=t=>new Date(new Date(t).getTime()+8*3600*1000).toISOString().slice(0,16).replace('T',' ')
 let status,view,imgIndex=0,busy=false,timer,vectorRev='',vectorRequest
-const building={mode:'split',floor:0,gap:9,line:false,overlay:false,byFloor:true}
+const building={mode:'split',floor:0,gap:9,line:false,overlay:false,byFloor:true,study:'E',slice:false}
 let level=3,variant='main',mode='mix',risk=false,testing=false,plan=null,pan=[0,0],mag=1,req=0
 function toast(t){$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3400)}
 function active(sel,key,v){$$(sel).forEach(b=>{let q=b.dataset[key]===String(v);b.classList.toggle('on',q);b.setAttribute('aria-pressed',String(q))})}
+const titleOf={E:'中庭 E 梯',N:'北翼楼梯',S:'南翼楼梯',L:'西侧电梯井'}
+const inStudy=()=>building.mode==='study'
+let studyEast=false,studyZoom=null
+function studyBox(site){
+ if(site==='E')return [52350,31950,63750,50550]
+ const y=site==='N'?63750:18750
+ return studyEast?[63200,y-5550,77300,y+5550]:[16450,y-5550,31500,y+5550]
+}
+function openStudy(site='E',floor=level,scroll=true){
+ if(!status?.stairs)return
+ unbig()
+ if(floor<1||floor>8)floor=level
+ if(site==='E'&&floor>4)floor=3
+ Object.assign(building,{mode:'study',study:site,floor,slice:false,overlay:false})
+ studyEast=false
+ if(floor!==level)loadPlan(floor)
+ buildingUI()
+ if(scroll)$('#scene').scrollIntoView({behavior:'instant'})
+}
+function studyLink(){
+ const m=location.hash.match(/^#(lifts|stairs)(?:-([1-8])(?:-([ens]))?)?$/)
+ if(!m)return false
+ openStudy(m[1]==='lifts'?'L':(m[3]||'e').toUpperCase(),Number(m[2])||(m[1]==='lifts'?1:3))
+ return true
+}
+function studyUI(){
+ const on=inStudy(),s=building.study,lift=s==='L',f=building.floor
+ $('#inspector').hidden=!on
+ $('.progress').hidden=on
+ $('#model').classList.toggle('inspecting',on)
+ for(const name of ['studyTypes','studyTools','studyCaption'])ID(name).hidden=!on
+ for(const button of $$('#rail button'))button.hidden=on&&['0','9'].includes(button.dataset.f)
+ $('#model .eyebrow').textContent=on?(lift?'CAD / 井道':'V4 / 梯段'):view&&view.kind!=='V4'?'V4 线框':'V4 / 空间基准'
+ $('#mesh').setAttribute('aria-label',(on?titleOf[s]:'V4 图书馆')+'，可拖动旋转、滚轮缩放，方向键调整视角，Home 复位')
+ if(!on)return
+ active('#studyTypes button','site',s)
+ const {slice}=building
+ const key=f+s,stairs=status.stairs.groups[key]
+ $('#studyHeading').textContent=f+'F · '+titleOf[s]
+ const [sum,here]=lift?[4,4]:stairs
+ const end=f===8?'屋面':(f+1)+'F'
+ const bars=lift?['8','层连续定位','4','条井道参考轴']:[String(sum),'整段踏面',String(here),'原层切片保留']
+ $('#studyReadout').innerHTML=[0,2].map(j=>'<div class="inspectNum"><strong>'+bars[j]+'</strong>'+bars[j+1]+'</div>').join('')
+ $('#studyCaption').textContent=lift?'1F 至 8F · '+(slice?'分层井框':'贯通位置示意')+' · '+f+'F 高亮':f+'F → '+end+' · '+titleOf[s]+' · '+(slice?'本层切片 '+here:'完整梯段 '+sum)+' 块踏面'
+ $('#studyKey span').textContent=lift?'各层共同范围':'本层 CAD'
+ $('#studyKey span+span').textContent=lift?'本层井框':'V4 踏面投影'
+ $('#studyCut').textContent=lift?(slice?'看贯通':'看分层'):(slice?'看完整梯段':'看原切片')
+ $('#studyCut').classList.toggle('on',slice)
+ $('#studyCut').setAttribute('aria-pressed',String(slice))
+ $('#studyTop').textContent=lift?'正视':'俯视'
+ $('#studyMap').setAttribute('aria-label',titleOf[s]+'，'+(lift?'两处双井并排放大':s==='E'?'中庭梯段对照':studyEast?'东侧 B 梯核查':'西侧 A 梯核查')+'，北向上')
+ $('#inspectOther').hidden=lift||s==='E'
+ $('#inspectOther').textContent=studyEast?'看西侧 A':'看东侧 B'
+ const site=lift?'#lifts-'+f:'#stairs-'+f+'-'+s.toLowerCase()
+ if(!location.hash||location.hash==='#scene'||/^#(stairs|lifts)/.test(location.hash))history.replaceState(null,'',site)
+ if(lift){
+  $('#studySummary').textContent='从西门向东，左手北侧、右手南侧，每侧各两井。两组贯通一至八楼。切换楼层可以检查井壁位置，前室和门洞按各层图纸单独保留。'
+  $('#studyIssue').textContent='绿色范围取各层井框交集，只供竖向定位。V4 的门轴上下相同，井壁在层间仍有断带。'+([3,5].includes(f)?'本层井框未细分梯门。':'')
+ }else if(s==='E'){
+  $('#studySummary').textContent='V4 南北各 25 块踏面，汇合处已到上一楼层。原切片把两端各两块踏面分给了上一层。'
+  $('#studyIssue').textContent=f===4?'图纸能确认四楼接三楼的楼梯。从四楼再上五楼的对应关系仍待核。':f===1?'一楼图纸只显示南端西跑和北端东跑。断线外用虚线表示，平台位置还要核实。':'图纸和实拍支持两列梯段与半层平台。现有 V4 的汇合位置、标高与图纸推定有差别。'
+ }else{
+  $('#studySummary').textContent='本翼图纸有西侧 A 和东侧 B 两处梯间。V4 只识别出一处折返梯，沿东西向行进。其两跑对应同一部楼梯。'
+  $('#studyIssue').textContent=(studyEast?'东侧 B 处未找到对应的 V4 梯段。':'西侧 A 的图线沿南北向，和 V4 踏面方向不同。')+(f===8?'完整梯段含屋面续跑 13 块，末级与屋面砖的间隙只有 30 mm。':'水平坐标为暂定试叠。')
+ }
+ paintStudy()
+}
+function paintStudy(){
+ if(!inStudy())return
+ const cv=$('#studyMap'),a=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight
+ if(!w||!h)return
+ const pr=Math.min(devicePixelRatio||1,2)
+ cv.width=Math.round(w*pr);cv.height=Math.round(h*pr)
+ a.scale(pr,pr)
+ if(!plan||!view||level!==building.floor)return
+ const {study:s,floor:f,slice}=building,lift=s==='L'
+ const rect=(q)=>[[q[0],q[1]],[q[0],q[3]],[q[2],q[3]],[q[2],q[1]],[q[0],q[1]]]
+ function cell(frame,l,t,width,height,tag,j){
+  a.save();a.beginPath();a.rect(l,t,width,height);a.clip()
+  const [x0,y0,x1,y1]=frame,k=Math.min(width/(x1-x0),height/(y1-y0)),u=l+width/2-k*(x0+x1)/2,v=t+height/2+k*(y0+y1)/2
+  function stroke(pts,col,bold,fill=null){
+   a.beginPath()
+   for(const [n,p] of pts.entries())n?a.lineTo(u+k*p[0],v-k*p[1]):a.moveTo(u+k*p[0],v-k*p[1])
+   if(fill){a.fillStyle=fill;a.fill()}
+   a.strokeStyle=col;a.lineWidth=bold;a.stroke()
+  }
+  for(const layer of ['grid','cad','roof','access']){
+   const color=layer==='grid'?'#263e54':lift?'#4c7893':layer==='access'?'#77f7d9':'#3daea9'
+   for(const p of plan.layers[layer]||[]){
+    if(p.every(q=>q[0]<x0)||p.every(q=>q[0]>x1)||p.every(q=>q[1]<y0)||p.every(q=>q[1]>y1))continue
+    stroke(p,color,layer==='grid'?.6:1.15)
+   }
+  }
+  if(lift){
+   for(const r of status.shafts.shared[j])stroke(rect(r),'#65f4d6',1,'#46d3ad55')
+   const r=status.shafts.levels[f-1][j]
+   for(const b of r.boxes)stroke(rect(b),'#ffb66d',1.75)
+   for(const q of r.liftDoors)stroke(q,'#fff6bf',3)
+  }else{
+   for(const [x,y,b,c,z,band] of view.tops[f+s]){
+    if(slice&&band!==f)continue
+    stroke(rect([x,y,b,c]),'#ffb676bd',.8,'#f9a05525')
+   }
+  }
+  a.restore()
+  a.fillStyle='#b3cce1';a.font='12px system-ui';a.textAlign='center'
+  a.fillText(tag,l+width/2,h-8)
+ }
+ if(lift){
+  for(const j of [0,1]){
+   const y=j?18750:63750
+   cell([19400,y-5100,27100,y+5100],j*w/2+6,13,w/2-12,h-38,j?'南侧 · 右':'北侧 · 左',j)
+  }
+ }else cell(studyBox(s),10,9,w-20,h-34,s==='E'?'中庭 · 北向上':studyEast?'东侧 B · 未检出同位梯段':'西侧 A · 暂定配准')
+ cv.dataset.view=lift?f+'L':f+s+(studyEast?'B':'')
+}
+new ResizeObserver(paintStudy).observe($('#studyMap'))
+$('#studyTypes').onclick=e=>{const b=e.target.closest('[data-site]');if(b)openStudy(b.dataset.site,building.floor,false)}
+$('#studyCut').onclick=()=>{building.slice=!building.slice;buildingUI()}
+$('#studyTop').onclick=()=>building.study==='L'?view?.front():view?.top()
+$('#inspectOther').onclick=()=>{studyEast=!studyEast;studyUI()}
+$('#closeStudy').onclick=()=>{$('[data-mode="split"]').click();choose(0)}
+$('#studyHow').onclick=()=>show('<h2>楼梯和电梯井的核查依据</h2><p>楼梯来自 V4 的实际三角面。按高度切片时，末级、平台或扶手可能落在另一层。完整梯段按出发楼层重新组合，八层另含通往屋面的末跑。原型的几何和标高保持原样。</p><h3>如何对照</h3><p>CAD 北向上。V4 踏面按东向加 35.85 m、北向加 41.25 m 试叠。模型与图纸尚未精确配准。未对应的楼梯和缺少的开口要继续核对实拍。</p><h3>电梯井</h3><p>逐层读取西侧两组双井，依照靠厅和靠翼的次序配对，南北对称核对。高亮框为各层图纸井框的共同范围。上端只画到八楼楼面，井顶和底坑仍待核查。原稿的前室与井壁另行检查。</p>')
+$('#inspectPlan').onclick=()=>{
+ unbig()
+ if(building.study==='L')focusLift('both',building.floor)
+ else{
+  const pick=studyBox(building.study)
+  if(level!==building.floor)loadPlan(building.floor)
+  reset();studyZoom=pick;mode='mix';active('#planMode button','plan',mode);draw()
+ }
+ if(location.hash!=='#plans')history.replaceState(null,'','#plans')
+ $('#plans').scrollIntoView({block:'start'})
+}
+$('#inStack').onclick=()=>{history.replaceState(null,'','#scene');openStudy('L',level)}
+
+
 function buildingUI(){
+ if(inStudy()&&building.floor>4&&building.study==='E')building.study='N'
+ if(inStudy()&&(!building.floor||building.floor===9))building.mode='split'
+ studyUI()
  active('#rail button','f',building.floor);active('#modes button','mode',building.mode)
  $('#wire').classList.toggle('on',building.line);$('#wire').setAttribute('aria-pressed',String(building.line))
  $('#spread').hidden=building.mode!=='split'
@@ -22,7 +162,7 @@ function buildingUI(){
  $('#toPlan').innerHTML=f===9?'查看屋面实拍 '+icon('open'):(f?floorLabel(f)+' 平面图':'查看平面图')+' '+icon('open')
  $('#toPlan').href=f===9?'#evidence':'#plans'
  $('#hint').textContent=f===9?'屋面 · 机房':f?status.floors[f-1].name:'拖动旋转 · 双击复位'
- view?.set({...building,west:f===1&&building.mode==='solo'&&!building.overlay?status.westEntry:null,overlay:building.overlay&&vectorRev===status.id})
+ view?.set({...building,west:f>0&&f<9&&building.mode==='solo'&&!building.overlay?status.shafts?.levels[f-1]:null,overlay:building.overlay&&vectorRev===status.id})
  if(view&&building.overlay&&vectorRev!==status.id)fetchVectors()
 }
 async function fetchVectors(){
@@ -50,6 +190,8 @@ $('#rail').innerHTML=[0,9,8,7,6,5,4,3,2,1].map(f=>'<button data-f="'+f+'" title=
 $('#rail').onclick=e=>{const b=e.target.closest('button');if(b&&status)choose(+b.dataset.f)}
 $('#modes').onclick=e=>{
  const b=e.target.closest('button');if(!b||!status)return
+ if(b.dataset.mode==='study'){openStudy(building.study,building.floor&&building.floor<=8?building.floor:level,false);return}
+ if(inStudy()&&/^#(stairs|lifts)/.test(location.hash))history.replaceState(null,'','#scene')
  building.mode=b.dataset.mode
  if(building.mode==='solo'&&!building.floor)building.floor=level
  buildingUI()
@@ -87,11 +229,11 @@ $$('[data-view]').forEach(b=>b.onclick=()=>{
 })
 async function start(){
  try{
-  view=await renderModel($('#model'),status.base.geometry.slice(0,10))
+  view=await renderModel($('#model'),status.base.geometry.slice(0,10),status.stairs,status.shafts)
   $('#loading').hidden=true;buildingUI()
   if(queuedWest&&building.mode==='solo'&&building.floor===1&&!building.overlay)view.west()
   queuedWest=false
-  if(view.kind!=='V4'){$('#wire').hidden=true;$('#model .eyebrow').textContent='V4 线框'}
+  if(view.kind!=='V4')$('#wire').hidden=true
  }catch(e){$('#loading').innerHTML='模型暂未载入，<button id="again">点击重试</button>';$('#again').onclick=()=>location.reload();console.warn(e.message)}
 }
 const canvas=$('#plan'),c=canvas.getContext('2d')
@@ -99,23 +241,24 @@ const styles={grid:['#89a3c4',.72],cad:['#6cf3d3',1.6],access:['#ffbc7b',1.45],r
 let liftTarget='',fitLift=false,queuedWest=false
 const liftPanel=$('#west-lifts'),liftPins=$('#liftPins')
 function liftUI(){
- const enabled=level===1&&status?.westEntry?.length===2
+ const enabled=status?.shafts?.levels[level-1]?.length===2
+ $('#liftOrientation').textContent=level===1?'从西门面向馆内':'西侧电梯井 · '+level+'F'
  liftPanel.hidden=!enabled
  $('#westLink').classList.toggle('on',enabled&&!!liftTarget)
  if(!enabled){liftTarget='';fitLift=false}
  active('.liftTools button','lift',liftTarget)
 }
-function focusLift(id='both'){
+function focusLift(id='both',floor=level){
  if(!status?.westEntry)return
  if(!['both','NA','SA'].includes(id))return
- if(level!==1||!plan)loadPlan(1)
+ if(level!==floor||!plan)loadPlan(floor)
  if(mode!=='cad')$('#planMode [data-plan="cad"]').click()
- liftTarget=id;fitLift=true
- building.floor=1;buildingUI()
+ studyZoom=null;liftTarget=id;fitLift=true
+ building.floor=floor;buildingUI()
  liftUI();draw()
 }
 function showEntrance(smooth=true){
- focusLift()
+ focusLift('both',1)
  if(location.hash!=='#west-lifts')history.replaceState(null,'','#west-lifts')
  $('#plans').scrollIntoView({behavior:smooth?'auto':'instant',block:'start'})
 }
@@ -126,11 +269,11 @@ liftPins.addEventListener('click',e=>{
  if(b)focusLift(liftTarget===b.dataset.id?'both':b.dataset.id)
 })
 $('#inModel').onclick=()=>{
- unbig();building.mode='solo';building.floor=1;building.overlay=false;buildingUI()
+ unbig();building.mode='solo';building.floor=level;building.overlay=false;buildingUI()
  queuedWest=!view;view?.west();location.hash='scene'
 }
 function showLiftPlan(w,h,x,y,width,height,inset){
- const both=liftTarget==='both',item=status.westEntry.find(m=>m.id===liftTarget)
+ const both=liftTarget==='both',item=status.shafts.levels[level-1].find(m=>m.id===liftTarget)
  const [cx,cy]=both?[28000,41250]:[(item.shaft[0]+item.anchor[0])/2+1150,(item.shaft[1]+item.shaft[3])/2]
  const orig=Math.min((w-inset-22)/width,(h-116)/height)
  const s=Math.min((w-56)/(both?35600:14300),(h-161)/(both?55600:14000))
@@ -138,16 +281,17 @@ function showLiftPlan(w,h,x,y,width,height,inset){
  pan=[(x+width/2-cx)*mag*orig+inset/2-8,(cy+height/2-y)*mag*orig-5]
 }
 function paintLifts(w,h){
- const show=level===1&&mode!=='paper'&&status.westEntry&&plan
+ const show=(level===1||!!liftTarget)&&mode!=='paper'&&status.shafts&&plan
  if(!show)return
  const matrix=c.getTransform(),ratio=canvas.width/w
  const screen=([x,y])=>[(matrix.a*x+matrix.e)/ratio,(matrix.d*y+matrix.f)/ratio]
- const pts=status.westEntry
- if(!liftPins.children.length){
+ const pts=status.shafts.levels[level-1]
+ if(liftPins.dataset.level!==String(level)){
+  liftPins.replaceChildren();liftPins.dataset.level=level
   for(const p of pts){
    const a=document.createElement('button')
    a.dataset.id=p.id;a.textContent=p.fromWest+' · '+p.label
-   a.title='从西门进入，查看'+p.label;liftPins.appendChild(a)
+   a.title=(level===1?'从西门进入，查看':level+'F · ')+p.label;liftPins.appendChild(a)
   }
   const gate=document.createElement('span');gate.textContent='西门 →';liftPins.appendChild(gate)
  }
@@ -163,17 +307,22 @@ function paintLifts(w,h){
  }
  for(const [i,p] of pts.entries()){
   const [x,y]=screen(p.anchor),[l,b,r,t]=p.shaft
-  shape(p.lobby,'#66f3d244','#7bfdd6',1.75)
-  shape([[l,b],[r,b],[r,t],[l,t]],'#ffd49429','#ffc075',1.6)
+  if(p.lobby)shape(p.lobby,'#66f3d244','#7bfdd6',1.75)
+  for(const [x0,y0,x1,y1] of p.boxes)shape([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],'#ffd49429','#ffc075',1.6)
+  if(liftTarget){
+   c.setLineDash([4,3])
+   for(const [x0,y0,x1,y1] of status.shafts.shared[i])shape([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],'#7bfdd61d','#7bfdd6',1)
+   c.setLineDash([])
+  }
   for(const door of p.liftDoors)shape(door,null,'#ffdf9b',3,false)
-  shape(p.entrance,null,'#eafff8',2.4,false)
+  if(p.entrance)shape(p.entrance,null,'#eafff8',2.4,false)
   const a=liftPins.children[i]
   a.hidden=x<7||x>w-12||y<57||y>h-63
   if(a.hidden)continue
   const side=x+150>w-41&&x>155?-1:1
   // Place the caption on the hall side of the threshold at every zoom.
   const toHall=screen([17900,41250])[1]-y
-  const clearance=Math.abs(screen(p.entrance[0])[1]-y)+29
+  const clearance=Math.abs(screen(p.entrance?.[0]||[l,i===0?b:t])[1]-y)+29
   const want=Math.sign(toHall)*Math.min(Math.abs(toHall)*.59,clearance)
   const dy=Math.max(62,Math.min(h-67,y+want))-y
   a.style.top=(y+dy)+'px';a.style.left=x+side*14+'px'
@@ -184,7 +333,7 @@ function paintLifts(w,h){
   c.lineWidth=2;c.strokeStyle='#07251d';c.stroke()
  }
  const [wx,wy]=screen([17900,41250]),gate=liftPins.lastElementChild
- gate.hidden=wx<55||wx>w-20||wy<60||wy>h-64
+ gate.hidden=level!==1||wx<55||wx>w-20||wy<60||wy>h-64
  gate.style.top=wy+'px';gate.style.left=wx-4+'px'
  c.restore()
 }
@@ -196,7 +345,13 @@ function draw(){
  if(!plan)return
  const [x,y,sx,sy]=plan.main
  const inset=w<500?37:56
- if(fitLift&&liftTarget&&level===1)showLiftPlan(w,h,x,y,sx,sy,inset)
+ if(fitLift&&liftTarget)showLiftPlan(w,h,x,y,sx,sy,inset)
+ if(studyZoom){
+  const [u,v,j,k]=studyZoom
+  const original=Math.min((w-inset-22)/sx,(h-116)/sy)
+  mag=Math.max(.63,Math.min(32,Math.min((w-inset-44)/(j-u),(h-152)/(k-v))/original))
+  pan=[(x+sx/2-(u+j)/2)*mag*original+inset/2-11,((v+k)/2+y*-1-sy/2)*mag*original]
+ }
  const s=mag*Math.min((w-inset-22)/sx,(h-116)/sy)
  const left=(w-inset-sx*s)/2+pan[0],top=(h-sy*s)/2+pan[1]
  c.setTransform(dpr,0,0,dpr,0,0)
@@ -283,7 +438,7 @@ async function loadPlan(f,k='main',keep=false){
   if(req!==seq)return
   plan={...(alt||main),layers:main.layers,main:main.box}
   $('#planIssue').textContent='';$('#scale').hidden=false
-  canvas.dataset.source=f+'-'+variant;draw()
+  canvas.dataset.source=f+'-'+variant;draw();paintStudy()
  }catch(e){
   if(seq===req){
    $('#planIssue').innerHTML='图纸未载入，<button>点击重试</button>'
@@ -299,14 +454,18 @@ function report(){
  if(status.public){
   $('.legend').insertAdjacentHTML('beforeend','<span><i style="--c:#ffa294"></i>V4 投影</span>')
   $('#toModel').insertAdjacentHTML('afterend','<button class="btn" id="whatPlan">怎样看图 '+icon('info')+'</button>')
-  $('#whatPlan').onclick=()=>show('<h2>怎样看图</h2><p>红色是旧模型楼板等构件的俯视投影，按暂定坐标叠合。单独点 CAD 可以只看正在还原的线稿。切换底图编号会改变对应的核查点和折痕区域。</p><h3>留出点</h3><p>配准图纸时，留下一些点不参与拟合，用来观察局部偏差。放大可看轴号和偏差，橙点超过 30 mm。各照片的复核点不同，不能用中位偏差比较楼层的还原完成度。</p><h3>使用范围</h3><p>本站只展示简化后的研究图，不能用来放样或导航。面积为图注与阶段推定，尚未做实测验收。</p>')
+  $('#whatPlan').onclick=()=>show('<h2>怎样看图</h2><p>红色只含旧模型的部分投影和参考框，按暂定坐标叠合。完整楼梯与电梯井请在总览的「楼梯与电梯」查看。单独点 CAD 可以只看正在还原的线稿。切换底图编号会改变对应的核查点和折痕区域。</p><h3>留出点</h3><p>配准图纸时，留下一些点不参与拟合，用来观察局部偏差。放大可看轴号和偏差，橙点超过 30 mm。各照片的复核点不同，不能用中位偏差比较楼层的还原完成度。</p><h3>使用范围</h3><p>本站只展示简化后的研究图，不能用来放样或导航。面积为图注与阶段推定，尚未做实测验收。</p>')
  }
  if(level===1){
   const note=document.createElement('p')
   note.className='entryNote'
-  note.textContent='西门入馆，左手北厅、右手南厅。绿色是图纸前室，橙色是电梯井组。实拍支持两厅分居入口两侧。V4 的梯门次序与纸图相反，位置分开显示。'
+  note.textContent='西门入馆，左手北厅、右手南厅。绿色是图纸前室，橙色是电梯井组，虚线是八层共同范围。实拍支持两厅分居入口两侧。V4 的梯门次序与纸图相反，位置分开显示。'
   $('#floorPanel .legend').after(note)
  }
+ const detail=document.createElement('button')
+ detail.textContent='楼梯与电梯';detail.className='btn';detail.id='studyFromPlan'
+ detail.onclick=()=>{history.replaceState(null,'','#scene');openStudy(liftTarget?'L':level<5?'E':'N',level)}
+ $('#floorPanel .details').appendChild(detail)
  $('#toModel').onclick=()=>{
   building.mode='solo';building.floor=level;building.overlay=true;buildingUI()
   location.hash='scene'
@@ -322,12 +481,12 @@ $('#points').onclick=e=>{
  draw()
 }
 $('#floors').innerHTML=Array.from({length:8},(_,i)=>'<button data-floor="'+(i+1)+'">'+(i+1)+'F</button>').join('')
-$('#floors').onclick=e=>{const b=e.target.closest('button');if(!b||!status)return;loadPlan(+b.dataset.floor);building.floor=level;buildingUI()}
+$('#floors').onclick=e=>{const b=e.target.closest('button');if(!b||!status)return;const target=liftTarget;loadPlan(+b.dataset.floor);if(target){liftTarget=target;fitLift=true;liftUI()}building.floor=level;buildingUI()}
 $('#planMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.plan;active('#planMode button','plan',mode);draw()}
 $('#fold').onclick=e=>{risk=!risk;e.currentTarget.classList.toggle('on',risk);e.currentTarget.setAttribute('aria-pressed',String(risk));e.currentTarget.textContent=risk?'隐藏折痕':'显示折痕';draw()}
-function reset(){liftTarget='';fitLift=false;liftUI();pan=[0,0];mag=1;draw()}
+function reset(){studyZoom=null;liftTarget='';fitLift=false;liftUI();pan=[0,0];mag=1;draw()}
 function magnify(v,x=0,y=0){
- fitLift=false
+ fitLift=false;studyZoom=null
  const n=Math.min(32,Math.max(.63,mag*v)),r=n/mag
  x+=(canvas.clientWidth<500?37:56)/2
  pan=[x+(pan[0]-x)*r,y+(pan[1]-y)*r];mag=n;draw()
@@ -342,7 +501,7 @@ canvas.onpointermove=e=>{
  const [x,y]=pointers.get(e.pointerId),n=pointers.size===2?gap():0
  pointers.set(e.pointerId,[e.clientX,e.clientY])
  if(n>0){const [a,b]=pointers.values(),r=canvas.getBoundingClientRect();magnify(gap()/n,(a[0]+b[0]-r.width)/2-r.left,(a[1]+b[1]-r.height)/2-r.top)}
- else{pan[0]+=e.clientX-x;pan[1]+=e.clientY-y;draw()}
+ else{studyZoom=null;pan[0]+=e.clientX-x;pan[1]+=e.clientY-y;draw()}
 }
 for(const e of ['pointerup','lostpointercapture','pointercancel'])canvas.addEventListener(e,q=>pointers.delete(q.pointerId))
 canvas.ondblclick=reset
@@ -394,6 +553,7 @@ document.addEventListener('click',e=>{
   const key=b.dataset.go
   if(key==='records'){jumpTo(b.closest('article').id);return}
   if(key==='west'){showEntrance();return}
+  if(key==='stairs'||key==='lifts'){history.replaceState(null,'','#scene');openStudy(key==='lifts'?'L':'E',key==='lifts'?1:3);return}
   if(!isNaN(Number(key))){choose(Number(key));location.hash='plans'}
   else if(key==='plans')location.hash='plans'
   else photo(key)
@@ -437,7 +597,10 @@ function followLog(){
   if(nodes[mid].getBoundingClientRect().top<=edge)lo=mid+1
   else hi=mid
  }
- if(!atEnd&&endTarget!==null&&scrollY<endTarget.start-1)endTarget=null
+ if(endTarget){
+  if(atEnd)endTarget.reached=true
+  else if(endTarget.reached||scrollY<endTarget.start-1)endTarget=null
+ }
  const i=atEnd?(endTarget?.index??nodes.length-1):Math.max(0,lo-1)
  if(i!==activeEntry)selectEntry(i)
 }
@@ -457,7 +620,7 @@ list.onclick=e=>{
  e.preventDefault();jumpTo(a.hash.slice(1))
 }
 picker.onchange=()=>jumpTo(picker.value)
-window.addEventListener('hashchange',()=>location.hash==='#west-lifts'?showEntrance(false):jumpTo(location.hash.slice(1),true))
+window.addEventListener('hashchange',()=>location.hash==='#west-lifts'?showEntrance(false):studyLink()||jumpTo(location.hash.slice(1),true))
 const logObserver=new ResizeObserver(()=>{measureLog();followLog()})
 function renderLog(events){
  const selection=nodes[activeEntry]?.id
@@ -500,7 +663,7 @@ function renderLog(events){
   const titleLink=markup(h,'a','entryLink',title);titleLink.href='#'+id
   const notes=markup(article,'ul')
   for(const line of detail.match(/[^。！？\n]+[。！？]?/g)||[detail])markup(notes,'li','',line)
-  const label=go==='records'?'定位这条记录':go==='west'?'查看西门电梯间':go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
+  const label=go==='stairs'?'核对楼梯':go==='lifts'?'查看贯通井道':go==='records'?'定位这条记录':go==='west'?'查看西门电梯间':go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
   const related=markup(article,'button','related',label+' ')
   related.dataset.go=go;related.insertAdjacentHTML('beforeend',icon('open'))
  }
@@ -566,7 +729,8 @@ async function sync(manual=false){
    status=next;populate();buildingUI();loadPlan(level,variant,!first)
    if(first){
     start()
-    if(location.hash==='#west-lifts')requestAnimationFrame(()=>showEntrance(false))
+    if(/^#(stairs|lifts)/.test(location.hash))requestAnimationFrame(studyLink)
+    else if(location.hash==='#west-lifts')requestAnimationFrame(()=>showEntrance(false))
     else if(location.hash.startsWith('#log-'))requestAnimationFrame(()=>jumpTo(location.hash.slice(1),true))
     else if(location.hash&&['#scene','#plans','#records','#evidence'].includes(location.hash))requestAnimationFrame(()=>$(location.hash).scrollIntoView({behavior:'instant'}))
    }else toast('已载入最新进度')

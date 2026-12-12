@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f18"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <meta name="description" content="查看河南大学金明校区图书馆数字重建进度，探索八层空间与现场录像选帧。"><meta property="og:title" content="金明图书馆 · 重建现场"><meta property="og:description" content="八层空间、CAD 图纸与现场记录"><meta property="og:type" content="website"><title>金明图书馆 · 重建现场</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M3 11L18 3l15 8-15 8zM3 18l15 8 15-8M3 25l15 8 15-8' stroke='%235ef3cc' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=dbbbe39dee">
+<link rel="stylesheet" href="studio.css?v=4134e7feb8">
 </head><body>
 <svg id="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
@@ -27,15 +27,27 @@
 <div class="hero">
 <div class="viewport" id="model">
  <div class="modelhead"><span class="eyebrow"><i></i>V4 <b>/</b> 空间基准</span>
- <div class="tabs" id="modes"><button data-mode="solid"><svg><use href="#cube"/></svg>整体</button><button class="on" data-mode="split"><svg><use href="#layers"/></svg>分层</button><button data-mode="solo"><svg><use href="#focus"/></svg>单层</button></div></div>
+ <div class="tabs" id="modes"><button data-mode="solid"><svg><use href="#cube"/></svg>整体</button><button class="on" data-mode="split"><svg><use href="#layers"/></svg>分层</button><button data-mode="solo"><svg><use href="#focus"/></svg>单层</button><button data-mode="study">楼梯与电梯</button></div></div>
+ <div id="studyTypes" class="tabs" aria-label="选择复核区域" hidden><button data-site="E">中庭梯</button><button data-site="N">北翼梯</button><button data-site="S">南翼梯</button><button data-site="L">电梯井</button></div>
  <div class="drawing"><canvas id="draft" aria-hidden="true"></canvas><canvas id="mesh" tabindex="0" aria-label="V4 图书馆，可拖动旋转、滚轮缩放，方向键调整视角，Home 复位"></canvas><canvas id="delta" aria-hidden="true"></canvas><span class="loading" id="loading">正在载入 V4 建筑模型</span></div>
  <div class="rail" id="rail" aria-label="选择模型楼层"></div>
  <div class="tools"><button data-view="up" aria-label="放大"><svg><use href="#plus"/></svg></button><button data-view="down" aria-label="缩小"><svg><use href="#minus"/></svg></button><button data-view="reset" aria-label="恢复视角"><svg><use href="#refresh"/></svg></button><button data-view="expand" aria-label="切换大图"><svg><use href="#expand"/></svg></button></div>
  <div class="modelbottom"><div><button class="line btn" id="wire"><svg><use href="#cube"/></svg>线框</button><button class="btn" id="overlay" aria-pressed="false" title="在原稿上试叠本层 CAD">叠 CAD</button><label id="spread">间距<input title="拉开楼层" id="gap" type="range" min="1" max="22" value="9" step="0.5"></label></div>
+ <div id="studyTools" hidden><button id="studyCut" class="btn" aria-pressed="false">原切片</button><button id="studyTop" class="btn">俯视</button></div>
  <a href="#plans" id="toPlan">查看平面图 <svg><use href="#open"/></svg></a></div>
  <div id="datum" hidden><span>试叠 · 平面位置暂定</span><button id="zswitch" title="点击切换高程基准">按本层对齐</button><button id="overInfo" aria-label="查看试叠依据"><svg><use href="#info"/></svg></button></div>
  <span class="hint" id="hint">拖动旋转 · 双击复位</span>
+ <span id="studyCaption" hidden></span>
 </div>
+<aside id="inspector" hidden aria-label="图纸与模型空间复核">
+ <div class="topline"><span class="eyebrow">空间核查</span><button id="closeStudy">返回进度 <svg><use href="#arrow"/></svg></button></div>
+ <h2 id="studyHeading"></h2>
+ <div id="studyPlan"><canvas id="studyMap" role="img" aria-label="图纸与楼梯投影，北向上"></canvas><span>北 ↑</span></div>
+ <div id="studyKey"><span></span><span></span></div>
+ <div id="studyReadout"></div>
+ <p id="studySummary"></p><p id="studyIssue"></p>
+ <div class="studyActions"><button class="btn" id="inspectPlan">查看局部图纸</button><button id="inspectOther">看东侧 B</button><button id="studyHow">核查依据 <svg><use href="#info"/></svg></button></div>
+</aside>
 <aside class="progress">
  <div class="topline"><span class="eyebrow">项目总进度</span><button id="method" aria-label="查看进度估算依据">工作量估算 <svg><use href="#info"/></svg></button></div>
  <div class="total"><div><strong id="total">—</strong><span>%</span></div><span id="phase">正在读取</span></div>
@@ -51,8 +63,9 @@
 <div class="planHead"><div id="floors" class="tabs" aria-label="选择图纸楼层"></div>
  <a class="btn westLink" id="westLink" href="#west-lifts"><svg><use href="#focus"/></svg>西门电梯间</a></div>
 <div id="west-lifts" hidden>
- <span>从西门面向馆内</span>
+ <span id="liftOrientation">从西门面向馆内</span>
  <div class="liftTools"><button data-lift="both">看两侧</button><button data-lift="NA">左 · 北侧</button><button data-lift="SA">右 · 南侧</button></div>
+ <button class="inModel" id="inStack">看贯通位置 <svg><use href="#layers"/></svg></button>
  <button class="inModel" id="inModel">看 V4 原位 <svg><use href="#open"/></svg></button>
 </div>
 <div class="pair">
@@ -81,7 +94,7 @@
   <label class="jumpMenu"><span>当前</span><bdi id="currentTime" aria-hidden="true"></bdi><select id="jump" aria-label="按时间跳到更新记录"></select><svg aria-hidden="true"><use href="#arrow"/></svg></label>
  </aside>
  <div class="logBody"><div id="events"></div>
-<div class="about"><h3>数据说明</h3><p id="about"></p><p>模型由 V4 原稿分切展示，隐藏旧版桌椅、书架等占位。分层间距仅为看清内部结构。试叠线采用暂定平移，点击标高可切换到图纸原标高。施工图座位不计入现状。</p><p>这里展示研究过程中的简化图，原图与工程文件不随看板发布。图纸偏差来自留出点。纸张折痕和拍摄角度会影响结果，不能直接当作建筑施工误差。</p><p id="policy"></p><button class="btn" id="calc">查看估算方式 <svg><use href="#arrow"/></svg></button></div>
+<div class="about"><h3>数据说明</h3><p id="about"></p><p>模型由 V4 原稿分切展示，楼梯按起步层组合，隐藏旧版桌椅、书架等占位。分层间距仅为看清内部结构。试叠线采用暂定平移，点击标高可切换到图纸原标高。施工图座位不计入现状。</p><p>这里展示研究过程中的简化图，原图与工程文件不随看板发布。图纸偏差来自留出点。纸张折痕和拍摄角度会影响结果，不能直接当作建筑施工误差。</p><p id="policy"></p><button class="btn" id="calc">查看估算方式 <svg><use href="#arrow"/></svg></button></div>
 <footer><span>河南大学 · 金明校区图书馆</span><span>数字重建 · 阶段预览</span><span id="version"></span></footer>
 </div></div></section>
 
@@ -89,5 +102,5 @@
 <dialog id="modal"><div id="inside"></div><button id="x" class="btn" aria-label="关闭"><svg><use href="#cross"/></svg></button></dialog>
 <div id="toast" aria-live="polite"></div>
 <noscript>请在浏览器中启用 JavaScript 以查看楼层和进度。</noscript>
-<script type="module" src="app.js?v=dbbbe39dee"></script>
+<script type="module" src="app.js?v=4134e7feb8"></script>
 </body></html>
