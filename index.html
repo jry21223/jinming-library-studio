@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f18"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <meta name="description" content="查看河南大学金明校区图书馆数字重建进度，探索八层空间与现场录像选帧。"><meta property="og:title" content="金明图书馆 · 重建现场"><meta property="og:description" content="八层空间、CAD 图纸与现场记录"><meta property="og:type" content="website"><title>金明图书馆 · 重建现场</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M3 11L18 3l15 8-15 8zM3 18l15 8 15-8M3 25l15 8 15-8' stroke='%235ef3cc' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=6e49655c29">
+<link rel="stylesheet" href="studio.css?v=8bcd6e33e9">
 </head><body>
 <svg id="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
@@ -48,10 +48,17 @@
 </section>
 <section id="plans">
 <div class="heading"><h2>楼层图纸</h2><p>北向上 · 红色为 V4 投影 · 单位 mm</p></div>
-<div id="floors" class="tabs" aria-label="选择图纸楼层"></div>
+<div class="planHead"><div id="floors" class="tabs" aria-label="选择图纸楼层"></div>
+ <a class="btn westLink" id="westLink" href="#west-lifts"><svg><use href="#focus"/></svg>西门电梯间</a></div>
+<div id="west-lifts" hidden>
+ <span>从西门面向馆内</span>
+ <div class="liftTools"><button data-lift="both">看两侧</button><button data-lift="NA">左 · 北侧</button><button data-lift="SA">右 · 南侧</button></div>
+ <button class="inModel" id="inModel">看 V4 原位 <svg><use href="#open"/></svg></button>
+</div>
 <div class="pair">
  <div class="sheet" id="sheet">
  <canvas id="plan" tabindex="0" aria-label="CAD 与归正底图，可拖动平移、滚轮缩放"></canvas>
+ <div id="liftPins" hidden></div>
  <div class="tabs" id="planMode"><button data-plan="paper">底图</button><button data-plan="mix" class="on">叠合</button><button data-plan="cad">CAD</button></div>
  <button id="fold" class="btn">显示折痕</button>
  <div id="versions"><select id="underlay" aria-label="选择底图版本"></select><button class="btn" id="points" aria-pressed="false">留出点</button></div>
@@ -70,9 +77,8 @@
 <div class="heading"><h2>更新记录</h2><p id="stamp"></p></div>
 <div class="logGrid">
  <aside class="logIndex" aria-label="更新时间轴">
-  <div class="indexTitle"><span>时间轴</span><span id="entryCount"></span></div>
   <ol id="timeline" aria-label="选择一条记录"></ol>
-  <label class="jumpMenu"><span>时间轴</span><bdi id="currentTime" aria-hidden="true"></bdi><select id="jump" aria-label="按时间跳到更新记录"></select><svg aria-hidden="true"><use href="#arrow"/></svg></label>
+  <label class="jumpMenu"><span>已选</span><bdi id="currentTime" aria-hidden="true"></bdi><select id="jump" aria-label="按时间跳到更新记录"></select><svg aria-hidden="true"><use href="#arrow"/></svg></label>
  </aside>
  <div class="logBody"><div id="events"></div>
 <div class="about"><h3>数据说明</h3><p id="about"></p><p>模型由 V4 原稿分切展示，隐藏旧版桌椅、书架等占位。分层间距仅为看清内部结构。试叠线采用暂定平移，点击标高可切换到图纸原标高。施工图座位不计入现状。</p><p>这里展示研究过程中的简化图，原图与工程文件不随看板发布。图纸偏差来自留出点。纸张折痕和拍摄角度会影响结果，不能直接当作建筑施工误差。</p><p id="policy"></p><button class="btn" id="calc">查看估算方式 <svg><use href="#arrow"/></svg></button></div>
@@ -83,5 +89,5 @@
 <dialog id="modal"><div id="inside"></div><button id="x" class="btn" aria-label="关闭"><svg><use href="#cross"/></svg></button></dialog>
 <div id="toast" aria-live="polite"></div>
 <noscript>请在浏览器中启用 JavaScript 以查看楼层和进度。</noscript>
-<script type="module" src="app.js?v=6e49655c29"></script>
+<script type="module" src="app.js?v=8bcd6e33e9"></script>
 </body></html>

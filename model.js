@@ -57,7 +57,7 @@ export async function renderModel(el,rev){
  const canvas=el.querySelector('#mesh'), gl=canvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:false,alpha:true,premultipliedAlpha:false})
  const c=el.querySelector('#draft'),ctx=c.getContext('2d')
  const marks=el.querySelector('#delta'),ink=marks.getContext('2d')
- let showCad=false,byFloor=true,vectors=[]
+ let showCad=false,byFloor=true,vectors=[],lifts=null,centerWest=false
  function projectLines(book,levels){
   if(book.length!==8||levels.length!==8)throw Error('图层不齐')
   vectors=book.map((row,i)=>{
@@ -136,8 +136,10 @@ export async function renderModel(el,rev){
     ymax=Math.max(ymax,Math.max(a,aa)+Math.max(t,tt)+(b[5]+offset)*C)
    }
   }
-  const scale=zoom*Math.min((w-14)/(xmax-xmin),(h-20)/(ymax-ymin))
-  const cx=w/2+pan[0]-(xmax+xmin)/2*scale,cy=h/2+pan[1]+(ymax+ymin)/2*scale
+  const focus=centerWest&&lifts?.length===2
+  const scale=zoom*(focus?Math.min((w-12)/46,(h-26)/62):Math.min((w-14)/(xmax-xmin),(h-20)/(ymax-ymin)))
+  const mid=focus?[-21.3,0,2.05]:null
+  const cx=w/2+pan[0]-(focus?dot(R,mid):(xmax+xmin)/2)*scale,cy=h/2+pan[1]+(focus?dot(U,mid):(ymax+ymin)/2)*scale
   const proj=(p,z=0)=>[cx+scale*dot(R,p),cy-scale*(dot(U,p)+z*C)]
   ctx.setTransform(pr,0,0,pr,0,0);ctx.clearRect(0,0,w,h)
   if(mode!=='solo'){
@@ -192,6 +194,30 @@ export async function renderModel(el,rev){
     ink.strokeStyle=colors[cat];ink.stroke(line)
    }
   }
+  if(lifts){
+   ink.save()
+   ink.font='600 12px system-ui';ink.textBaseline='middle'
+   for(let i=0;i<lifts.length;i++){
+    const row=lifts[i],[x1,y1,x2,y2]=row.model
+    const pt=(x,y)=>proj([(x-35850)/1000,(y-41250)/1000,2.05])
+    const [x,y]=pt((x1+x2)/2,(y1+y2)/2)
+    if(x<0||x>w||y<0||y>h)continue
+    ink.fillStyle='#63f9dc55';ink.strokeStyle='#6ff3d0';ink.lineWidth=1.8
+    ink.beginPath();ink.moveTo(...pt(x1,y1))
+    for(const p of [[x1,y2],[x2,y2],[x2,y1]])ink.lineTo(...pt(...p))
+    ink.closePath();ink.fill();ink.stroke()
+    const txt='V4 · '+row.label,k=Math.ceil(ink.measureText(txt).width)+20
+    const side=x+k+21>w?-1:1
+    const top=Math.min(h-16,Math.max(16,y+(i?1:-1)*14))
+    const u=Math.max(1,Math.min(w-k-1,x+(side<0?-k-18:18)))
+    ink.lineWidth=1.3;ink.beginPath();ink.moveTo(x,y);ink.lineTo(side<0?u+k:u,top);ink.stroke()
+    ink.beginPath();ink.arc(x,y,3.8,0,Math.PI*2);ink.fillStyle='#78ffdb';ink.fill()
+    ink.fillStyle='#09231fee';ink.beginPath();ink.roundRect(u,top-13,k,26,5);ink.fill()
+    ink.fillStyle='#b1ffea';ink.fillText(txt,u+10,top)
+   }
+   ink.restore()
+  }
+  el.dataset.lifts=lifts?'v4':'off'
   el.dataset.frames=++count;el.dataset.engine=gl?'webgl':'canvas'
   el.dataset.cad=cad?f+'F-'+(byFloor?'v4':'paper'):'off'
   if(space!==target)queue()
@@ -223,7 +249,7 @@ export async function renderModel(el,rev){
  for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>pts.delete(e.pointerId))
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0016),.65,5);queue()},{passive:false})
- function reset(){yaw=-2.57;pitch=mode==='solo'?.9:.49;zoom=1;pan=[0,0];queue()}
+ function reset(){centerWest=false;yaw=-2.57;pitch=mode==='solo'?.9:.49;zoom=1;pan=[0,0];queue()}
  canvas.ondblclick=reset
  canvas.onkeydown=e=>{
   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','-','=','+'].includes(e.key))return
@@ -234,7 +260,9 @@ export async function renderModel(el,rev){
   queue()
  }
  size()
- return {projectLines,set(state){
+ return {projectLines,west(){centerWest=true;yaw=-Math.PI/2;pitch=1.32;zoom=1;pan=[0,0];queue()},set(state){
+    lifts=state.west||null
+    if(!lifts&&centerWest)reset()
     f=state.floor;blue=state.line;showCad=state.overlay;byFloor=state.byFloor
     if((mode==='solo')!==(state.mode==='solo')){mode=state.mode;reset()}
     mode=state.mode;target=mode==='split'?state.gap:0

@@ -1,4 +1,4 @@
-import {renderModel} from './model.js?v=6e49655c29'
+import {renderModel} from './model.js?v=8bcd6e33e9'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], ID=s=>document.getElementById(s)
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>',num=x=>x.toLocaleString('en-US')
 const floorLabel=f=>f===0?'全':f===9?'RF':f+'F'
@@ -22,7 +22,7 @@ function buildingUI(){
  $('#toPlan').innerHTML=f===9?'查看屋面实拍 '+icon('open'):(f?floorLabel(f)+' 平面图':'查看平面图')+' '+icon('open')
  $('#toPlan').href=f===9?'#evidence':'#plans'
  $('#hint').textContent=f===9?'屋面 · 机房':f?status.floors[f-1].name:'拖动旋转 · 双击复位'
- view?.set({...building,overlay:building.overlay&&vectorRev===status.id})
+ view?.set({...building,west:f===1&&building.mode==='solo'&&!building.overlay?status.westEntry:null,overlay:building.overlay&&vectorRev===status.id})
  if(view&&building.overlay&&vectorRev!==status.id)fetchVectors()
 }
 async function fetchVectors(){
@@ -89,18 +89,114 @@ async function start(){
  try{
   view=await renderModel($('#model'),status.base.geometry.slice(0,10))
   $('#loading').hidden=true;buildingUI()
+  if(queuedWest&&building.mode==='solo'&&building.floor===1&&!building.overlay)view.west()
+  queuedWest=false
   if(view.kind!=='V4'){$('#wire').hidden=true;$('#model .eyebrow').textContent='V4 线框'}
  }catch(e){$('#loading').innerHTML='模型暂未载入，<button id="again">点击重试</button>';$('#again').onclick=()=>location.reload();console.warn(e.message)}
 }
 const canvas=$('#plan'),c=canvas.getContext('2d')
 const styles={grid:['#89a3c4',.72],cad:['#6cf3d3',1.6],access:['#ffbc7b',1.45],roof:['#71bbff',1.5]}
+let liftTarget='',fitLift=false,queuedWest=false
+const liftPanel=$('#west-lifts'),liftPins=$('#liftPins')
+function liftUI(){
+ const enabled=level===1&&status?.westEntry?.length===2
+ liftPanel.hidden=!enabled
+ $('#westLink').classList.toggle('on',enabled&&!!liftTarget)
+ if(!enabled){liftTarget='';fitLift=false}
+ active('.liftTools button','lift',liftTarget)
+}
+function focusLift(id='both'){
+ if(!status?.westEntry)return
+ if(!['both','NA','SA'].includes(id))return
+ if(level!==1||!plan)loadPlan(1)
+ if(mode!=='cad')$('#planMode [data-plan="cad"]').click()
+ liftTarget=id;fitLift=true
+ building.floor=1;buildingUI()
+ liftUI();draw()
+}
+function showEntrance(smooth=true){
+ focusLift()
+ if(location.hash!=='#west-lifts')history.replaceState(null,'','#west-lifts')
+ $('#plans').scrollIntoView({behavior:smooth?'auto':'instant',block:'start'})
+}
+$('#westLink').onclick=e=>{e.preventDefault();showEntrance()}
+liftPanel.addEventListener('click',e=>{const a=e.target.closest('[data-lift]');if(a)focusLift(a.dataset.lift)})
+liftPins.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(b)focusLift(liftTarget===b.dataset.id?'both':b.dataset.id)
+})
+$('#inModel').onclick=()=>{
+ unbig();building.mode='solo';building.floor=1;building.overlay=false;buildingUI()
+ queuedWest=!view;view?.west();location.hash='scene'
+}
+function showLiftPlan(w,h,x,y,width,height,inset){
+ const both=liftTarget==='both',item=status.westEntry.find(m=>m.id===liftTarget)
+ const [cx,cy]=both?[28000,41250]:[(item.shaft[0]+item.anchor[0])/2+1150,(item.shaft[1]+item.shaft[3])/2]
+ const orig=Math.min((w-inset-22)/width,(h-116)/height)
+ const s=Math.min((w-56)/(both?35600:14300),(h-161)/(both?55600:14000))
+ mag=Math.max(.63,Math.min(32,s/orig))
+ pan=[(x+width/2-cx)*mag*orig+inset/2-8,(cy+height/2-y)*mag*orig-5]
+}
+function paintLifts(w,h){
+ const show=level===1&&mode!=='paper'&&status.westEntry&&plan
+ if(!show)return
+ const matrix=c.getTransform(),ratio=canvas.width/w
+ const screen=([x,y])=>[(matrix.a*x+matrix.e)/ratio,(matrix.d*y+matrix.f)/ratio]
+ const pts=status.westEntry
+ if(!liftPins.children.length){
+  for(const p of pts){
+   const a=document.createElement('button')
+   a.dataset.id=p.id;a.textContent=p.fromWest+' · '+p.label
+   a.title='从西门进入，查看'+p.label;liftPins.appendChild(a)
+  }
+  const gate=document.createElement('span');gate.textContent='西门 →';liftPins.appendChild(gate)
+ }
+ liftPins.hidden=false
+ c.save()
+ c.setTransform(ratio,0,0,ratio,0,0);c.globalAlpha=1;c.setLineDash([]);c.lineJoin='round'
+ function shape(points,fill,stroke,width,closed=true){
+  c.beginPath()
+  points.forEach((xy,i)=>i?c.lineTo(...screen(xy)):c.moveTo(...screen(xy)))
+  if(closed)c.closePath()
+  if(fill){c.fillStyle=fill;c.fill()}
+  c.lineWidth=width;c.strokeStyle=stroke;c.stroke()
+ }
+ for(const [i,p] of pts.entries()){
+  const [x,y]=screen(p.anchor),[l,b,r,t]=p.shaft
+  shape(p.lobby,'#66f3d244','#7bfdd6',1.75)
+  shape([[l,b],[r,b],[r,t],[l,t]],'#ffd49429','#ffc075',1.6)
+  for(const door of p.liftDoors)shape(door,null,'#ffdf9b',3,false)
+  shape(p.entrance,null,'#eafff8',2.4,false)
+  const a=liftPins.children[i]
+  a.hidden=x<7||x>w-12||y<57||y>h-63
+  if(a.hidden)continue
+  const side=x+150>w-41&&x>155?-1:1
+  // Place the caption on the hall side of the threshold at every zoom.
+  const toHall=screen([17900,41250])[1]-y
+  const clearance=Math.abs(screen(p.entrance[0])[1]-y)+29
+  const want=Math.sign(toHall)*Math.min(Math.abs(toHall)*.59,clearance)
+  const dy=Math.max(62,Math.min(h-67,y+want))-y
+  a.style.top=(y+dy)+'px';a.style.left=x+side*14+'px'
+  a.classList.toggle('left',side<0)
+  a.setAttribute('aria-pressed',String(liftTarget===p.id))
+  c.beginPath();c.moveTo(x,y);c.lineTo(x+side*14,y+dy);c.strokeStyle='#78ffdb';c.lineWidth=1.4;c.stroke()
+  c.beginPath();c.arc(x,y,4.3,0,Math.PI*2);c.fillStyle='#58ffdc';c.fill()
+  c.lineWidth=2;c.strokeStyle='#07251d';c.stroke()
+ }
+ const [wx,wy]=screen([17900,41250]),gate=liftPins.lastElementChild
+ gate.hidden=wx<55||wx>w-20||wy<60||wy>h-64
+ gate.style.top=wy+'px';gate.style.left=wx-4+'px'
+ c.restore()
+}
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2)
  if(!w||!h)return
  canvas.width=w*dpr;canvas.height=h*dpr
+ liftPins.hidden=true
  if(!plan)return
  const [x,y,sx,sy]=plan.main
  const inset=w<500?37:56
+ if(fitLift&&liftTarget&&level===1)showLiftPlan(w,h,x,y,sx,sy,inset)
  const s=mag*Math.min((w-inset-22)/sx,(h-116)/sy)
  const left=(w-inset-sx*s)/2+pan[0],top=(h-sy*s)/2+pan[1]
  c.setTransform(dpr,0,0,dpr,0,0)
@@ -152,6 +248,7 @@ function draw(){
    }
   }
  }
+ paintLifts(w,h)
  const size=[100,50,20,10,5,2,1,.5,.2,.1].find(v=>v*s*1000<w*.23)||.05
  $('#scale').textContent=size+' m';$('#scale').style.width=(size*s*1000)+'px'
 }
@@ -171,7 +268,7 @@ async function layer(f,key){
  return cache.get(id)
 }
 async function loadPlan(f,k='main',keep=false){
- const seq=++req;level=f
+ const seq=++req;level=f;liftUI()
  active('#floors button','floor',level)
  const r=status.floors[f-1]
  variant=r.variants.find(a=>a.code===k)?.code||'main'
@@ -204,6 +301,12 @@ function report(){
   $('#toModel').insertAdjacentHTML('afterend','<button class="btn" id="whatPlan">怎样看图 '+icon('info')+'</button>')
   $('#whatPlan').onclick=()=>show('<h2>怎样看图</h2><p>红色是旧模型楼板等构件的俯视投影，按暂定坐标叠合。单独点 CAD 可以只看正在还原的线稿。切换底图编号会改变对应的核查点和折痕区域。</p><h3>留出点</h3><p>配准图纸时，留下一些点不参与拟合，用来观察局部偏差。放大可看轴号和偏差，橙点超过 30 mm。各照片的复核点不同，不能用中位偏差比较楼层的还原完成度。</p><h3>使用范围</h3><p>本站只展示简化后的研究图，不能用来放样或导航。面积为图注与阶段推定，尚未做实测验收。</p>')
  }
+ if(level===1){
+  const note=document.createElement('p')
+  note.className='entryNote'
+  note.textContent='西门入馆，左手北厅、右手南厅。绿色是图纸前室，橙色是电梯井组。实拍支持两厅分居入口两侧。V4 的梯门次序与纸图相反，位置分开显示。'
+  $('#floorPanel .legend').after(note)
+ }
  $('#toModel').onclick=()=>{
   building.mode='solo';building.floor=level;building.overlay=true;buildingUI()
   location.hash='scene'
@@ -222,8 +325,9 @@ $('#floors').innerHTML=Array.from({length:8},(_,i)=>'<button data-floor="'+(i+1)
 $('#floors').onclick=e=>{const b=e.target.closest('button');if(!b||!status)return;loadPlan(+b.dataset.floor);building.floor=level;buildingUI()}
 $('#planMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.plan;active('#planMode button','plan',mode);draw()}
 $('#fold').onclick=e=>{risk=!risk;e.currentTarget.classList.toggle('on',risk);e.currentTarget.setAttribute('aria-pressed',String(risk));e.currentTarget.textContent=risk?'隐藏折痕':'显示折痕';draw()}
-function reset(){pan=[0,0];mag=1;draw()}
+function reset(){liftTarget='';fitLift=false;liftUI();pan=[0,0];mag=1;draw()}
 function magnify(v,x=0,y=0){
+ fitLift=false
  const n=Math.min(32,Math.max(.63,mag*v)),r=n/mag
  x+=(canvas.clientWidth<500?37:56)/2
  pan=[x+(pan[0]-x)*r,y+(pan[1]-y)*r];mag=n;draw()
@@ -234,6 +338,7 @@ const gap=()=>{const [a,b]=pointers.values();return Math.hypot(a[0]-b[0],a[1]-b[
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY])}
 canvas.onpointermove=e=>{
  if(!pointers.has(e.pointerId))return
+ fitLift=false
  const [x,y]=pointers.get(e.pointerId),n=pointers.size===2?gap():0
  pointers.set(e.pointerId,[e.clientX,e.clientY])
  if(n>0){const [a,b]=pointers.values(),r=canvas.getBoundingClientRect();magnify(gap()/n,(a[0]+b[0]-r.width)/2-r.left,(a[1]+b[1]-r.height)/2-r.top)}
@@ -287,76 +392,61 @@ document.addEventListener('click',e=>{
  if(b.dataset.photo)photo(b.dataset.photo)
  if(b.dataset.go){
   const key=b.dataset.go
+  if(key==='records'){jumpTo(b.closest('article').id);return}
+  if(key==='west'){showEntrance();return}
   if(!isNaN(Number(key))){choose(Number(key));location.hash='plans'}
   else if(key==='plans')location.hash='plans'
   else photo(key)
  }
 })
-// Stable fragments use UTC. Times in both columns and in the picker use Beijing time.
+// Each time belongs to its own article. Only an explicit selection can change
+// the pinned item. The document is the sole scroll container for the whole log.
 const list=$('#timeline'),picker=$('#jump'),feed=$('#events'),rail=$('.logIndex')
-let nodes=[],links=[],stops=[],activeEntry=-1,spyFrame=0
-function highlight(i){
- if(i<0||i===activeEntry)return
+let nodes=[],links=[],activeEntry=-1
+function selectEntry(i){
+ if(i<0||!nodes[i])return
  activeEntry=i
  links.forEach((a,k)=>{
-  a.parentElement.classList.toggle('past',k<i)
   if(k===i)a.setAttribute('aria-current','location')
   else a.removeAttribute('aria-current')
+  a.parentElement.classList.toggle('pinned',k===i)
   nodes[k].toggleAttribute('data-current',k===i)
  })
  picker.value=nodes[i].id
  $('#currentTime').textContent=links[i].querySelector('time').textContent+' · '+links[i].querySelector('small').textContent
- $('#entryCount').textContent=[i+1,nodes.length].map(v=>String(v).padStart(2,'0')).join(' / ')
- // Keep the active dot visible without scrolling the document a second time.
- const item=links[i].parentElement,top=item.offsetTop,bottom=top+item.offsetHeight
- if(list.clientHeight){
-  if(top<list.scrollTop)list.scrollTop=top
-  if(bottom>list.scrollTop+list.clientHeight)list.scrollTop=bottom-list.clientHeight
- }
 }
-function scrollSpy(){
- spyFrame=0
- if(!stops.length)return
- let i=stops.length-1
- while(i>0&&scrollY<stops[i]-Math.min(62,(stops[i]-stops[i-1])*.28))i--
- highlight(i)
-}
-function scheduleSpy(){if(!spyFrame)spyFrame=requestAnimationFrame(scrollSpy)}
 function measureLog(){
- if(!nodes.length)return
- const top=$('header').getBoundingClientRect().bottom+(picker.offsetHeight?rail.offsetHeight:8)
- const end=Math.max(0,document.documentElement.scrollHeight-innerHeight)
- stops=nodes.map(n=>Math.round(scrollY+n.getBoundingClientRect().top-top))
- // Last headings can run out of page below them. Reserve a distinct reachable
- // position for each, including on a tall display, without an empty tail.
- for(let i=stops.length-1;i>=0;i--)stops[i]=Math.min(stops[i],i===stops.length-1?end:stops[i+1]-52)
- scheduleSpy()
+ const h=$('header').getBoundingClientRect().height
+ $('#records').style.setProperty('--topbar',h+'px')
+ if(!list.offsetWidth)return
+ const sizes=nodes.map(n=>n.getBoundingClientRect().height)
+ links.forEach((a,j)=>a.parentElement.style.height=sizes[j]+'px')
 }
 function jumpTo(id,initial=false){
  const i=nodes.findIndex(n=>n.id===id)
  if(i<0)return
- measureLog()
+ selectEntry(i);measureLog()
+ const top=$('header').getBoundingClientRect().bottom+(picker.offsetHeight?rail.offsetHeight:0)
  if(!initial)history.replaceState(null,'','#'+id)
- window.scrollTo({top:stops[i],behavior:initial?'instant':'auto'})
+ window.scrollTo({top:scrollY+nodes[i].getBoundingClientRect().top-top,behavior:initial?'instant':'auto'})
  if(!initial&&document.activeElement!==picker)nodes[i].focus({preventScroll:true})
- scheduleSpy()
 }
 list.onclick=e=>{
  const a=e.target.closest('a')
  if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
- e.preventDefault()
- jumpTo(a.hash.slice(1))
+ e.preventDefault();jumpTo(a.hash.slice(1))
 }
 picker.onchange=()=>jumpTo(picker.value)
-window.addEventListener('hashchange',()=>jumpTo(location.hash.slice(1),true))
-window.addEventListener('scroll',scheduleSpy,{passive:true})
-window.addEventListener('resize',measureLog)
+window.addEventListener('hashchange',()=>location.hash==='#west-lifts'?showEntrance(false):jumpTo(location.hash.slice(1),true))
 const logObserver=new ResizeObserver(measureLog)
-for(const el of [$('main'),$('header'),feed,rail])logObserver.observe(el)
 function renderLog(events){
- const reading=nodes[activeEntry],offset=reading?.getBoundingClientRect().top
- const preserve=reading&&feed.getBoundingClientRect().top<$('header').offsetHeight&&feed.getBoundingClientRect().bottom>0
+ const selection=nodes[activeEntry]?.id
+ const bar=$('header').offsetHeight
+ const reading=nodes.find(n=>n.getBoundingClientRect().bottom>bar+1)
+ const offset=reading?.getBoundingClientRect().top
+ const preserve=reading&&feed.getBoundingClientRect().top<bar+1
  const oldFocus=document.activeElement?.closest('#timeline a')?.hash
+ logObserver.disconnect()
  const ordered=events.slice().sort((a,b)=>Date.parse(b[0])-Date.parse(a[0]))
  const markup=(parent,tag,cls='',text='')=>{
   const el=document.createElement(tag)
@@ -374,32 +464,42 @@ function renderLog(events){
   seen.add(id)
   const a=markup(markup(list,'li'),'a')
   a.href='#'+id;a.title=title
-  a.setAttribute('aria-label',clock+' '+tag+' '+title)
+  a.setAttribute('aria-label','定位并固定 '+clock+' '+tag+' '+title)
   markup(a,'time','',short).dateTime=time
   markup(a,'small','',tag)
+  markup(a,'span','pinTitle',title)
   markup(picker,'option','',short+' · '+tag+'　'+title).value=id
   const article=markup(feed,'article','update')
   article.tabIndex=-1;article.id=id;article.setAttribute('aria-labelledby',id+'-title')
   const info=markup(article,'div','updateInfo')
-  markup(info,'b','',tag)
-  markup(info,'time','',clock).dateTime=time
-  markup(article,'h3','',title).id=id+'-title'
+  const when=markup(info,'a','entryLink');when.href='#'+id
+  markup(when,'time','',clock).dateTime=time
+  markup(when,'b','',tag)
+  const h=markup(article,'h3');h.id=id+'-title'
+  const titleLink=markup(h,'a','entryLink',title);titleLink.href='#'+id
   const notes=markup(article,'ul')
   for(const line of detail.match(/[^。！？\n]+[。！？]?/g)||[detail])markup(notes,'li','',line)
-  const label=go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
+  const label=go==='records'?'固定这条记录':go==='west'?'查看西门电梯间':go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
   const related=markup(article,'button','related',label+' ')
   related.dataset.go=go;related.insertAdjacentHTML('beforeend',icon('open'))
  }
- nodes=[...feed.children];links=$$('#timeline a');activeEntry=-1
+ nodes=[...feed.children];links=$$('#timeline a')
  rail.hidden=!nodes.length
- if(!nodes.length){stops=[];feed.textContent='暂无更新记录';return}
+ if(!nodes.length){feed.textContent='暂无更新记录';return}
+ selectEntry(Math.max(0,nodes.findIndex(n=>n.id===(selection||location.hash.slice(1)))))
+ measureLog()
+ for(const el of [$('header'),feed,...nodes])logObserver.observe(el)
  if(preserve&&ID(reading.id)){
   const dy=ID(reading.id).getBoundingClientRect().top-offset
   if(Math.abs(dy)>1)window.scrollBy({top:dy,behavior:'instant'})
  }
  if(oldFocus)links.find(a=>a.hash===oldFocus)?.focus({preventScroll:true})
- measureLog()
 }
+feed.addEventListener('click',e=>{
+ const a=e.target.closest('a.entryLink')
+ if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+ e.preventDefault();jumpTo(a.hash.slice(1))
+})
 function populate(){
  const a=status
  if(a.public){
@@ -433,7 +533,9 @@ async function sync(manual=false){
   if(!req.ok)throw Error(req.status)
   const next=await req.json(),first=!status
   if(!Array.isArray(next.floors)||next.floors.length!==8||!next.base||!next.stages)throw Error('数据不全')
-  if(!first&&status.build!==next.build){
+  const script=$('script[type="module"][src]')
+  const running=first?(script&&new URL(script.src).searchParams.get('v')):status.build
+  if(running&&running!==next.build){
    const url=new URL(location.href)
    if(url.searchParams.get('v')!==next.build){
     url.searchParams.set('v',next.build);location.replace(url);return
@@ -443,7 +545,8 @@ async function sync(manual=false){
    status=next;populate();buildingUI();loadPlan(level,variant,!first)
    if(first){
     start()
-    if(location.hash.startsWith('#log-'))requestAnimationFrame(()=>jumpTo(location.hash.slice(1),true))
+    if(location.hash==='#west-lifts')requestAnimationFrame(()=>showEntrance(false))
+    else if(location.hash.startsWith('#log-'))requestAnimationFrame(()=>jumpTo(location.hash.slice(1),true))
     else if(location.hash&&['#scene','#plans','#records','#evidence'].includes(location.hash))requestAnimationFrame(()=>$(location.hash).scrollIntoView({behavior:'instant'}))
    }else toast('已载入最新进度')
   }else if(manual)toast('当前为最新同步版本 · '+date(status.time))
