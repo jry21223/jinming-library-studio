@@ -1,4 +1,4 @@
-import {renderModel} from './model.js?v=27c1dbec63'
+import {renderModel} from './model.js?v=0b2690b268'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], ID=s=>document.getElementById(s)
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>',num=x=>x.toLocaleString('en-US')
 const floorLabel=f=>f===0?'全':f===9?'RF':f+'F'
@@ -64,8 +64,9 @@ function studyUI(){
  const site=lift?'#lifts-'+f:'#stairs-'+f+'-'+s.toLowerCase()
  if(!location.hash||location.hash==='#scene'||/^#(stairs|lifts)/.test(location.hash))history.replaceState(null,'',site)
  if(lift){
-  $('#studySummary').textContent='从西门向东，左手北侧、右手南侧，每侧各两井。两组贯通一至八楼。切换楼层可以检查井壁位置，前室和门洞按各层图纸单独保留。'
-  $('#studyIssue').textContent='绿色范围取各层井框交集，只供竖向定位。V4 的门轴上下相同，井壁在层间仍有断带。'+([3,5].includes(f)?'本层井框未细分梯门。':'')
+  const note=['井道和候梯厅分开标，左右均从西门朝馆内辨认。','按隔墙识别双井，排除了轿厢符号。','前室朝中庭开门，另一端是窗。南侧外井靠近折痕，门位误差较大。','按两侧墙线转折分别定位井门。','前室向中庭和楼翼两端开门，通楼梯的侧门单独保留。','前室开口与井门分别定位。','附墙和成对柱位在折痕旁单独辨认。','井框与门线分层。上端只标到八楼楼面，井顶待核。']
+  $('#studySummary').textContent='从西门向东，左北右南。两侧各两井，从一楼贯穿到八楼。'+note[f-1]
+  $('#studyIssue').textContent='浅黄短线标示本层门位，净宽待核。各层共同范围只供定位。V4 原稿的井壁在层间仍有断带。'
  }else if(s==='E'){
   $('#studySummary').textContent='V4 南北各 25 块踏面，汇合处已到上一楼层。原切片把两端各两块踏面分给了上一层。'
   $('#studyIssue').textContent=f===4?'图纸能确认四楼接三楼的楼梯。从四楼再上五楼的对应关系仍待核。':f===1?'一楼图纸只显示南端西跑和北端东跑。断线外用虚线表示，平台位置还要核实。':'图纸和实拍支持两列梯段与半层平台。现有 V4 的汇合位置、标高与图纸推定有差别。'
@@ -105,7 +106,7 @@ function paintStudy(){
    for(const r of status.shafts.shared[j])stroke(rect(r),'#65f4d6',1,'#46d3ad55')
    const r=status.shafts.levels[f-1][j]
    for(const b of r.boxes)stroke(rect(b),'#ffb66d',1.75)
-   for(const q of r.liftDoors)stroke(q,'#fff6bf',3)
+   for(const q of r.liftDoors){stroke(q,'#0a1826',5);stroke(q,'#fff6bf',3)}
   }else{
    for(const [x,y,b,c,z,band] of view.tops[f+s]){
     if(slice&&band!==f)continue
