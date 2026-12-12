@@ -1,4 +1,4 @@
-import {renderModel} from './model.js?v=36e2ae2ad1'
+import {renderModel} from './model.js?v=6e49655c29'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], ID=s=>document.getElementById(s)
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>',num=x=>x.toLocaleString('en-US')
 const floorLabel=f=>f===0?'全':f===9?'RF':f+'F'
@@ -292,6 +292,114 @@ document.addEventListener('click',e=>{
   else photo(key)
  }
 })
+// Stable fragments use UTC. Times in both columns and in the picker use Beijing time.
+const list=$('#timeline'),picker=$('#jump'),feed=$('#events'),rail=$('.logIndex')
+let nodes=[],links=[],stops=[],activeEntry=-1,spyFrame=0
+function highlight(i){
+ if(i<0||i===activeEntry)return
+ activeEntry=i
+ links.forEach((a,k)=>{
+  a.parentElement.classList.toggle('past',k<i)
+  if(k===i)a.setAttribute('aria-current','location')
+  else a.removeAttribute('aria-current')
+  nodes[k].toggleAttribute('data-current',k===i)
+ })
+ picker.value=nodes[i].id
+ $('#currentTime').textContent=links[i].querySelector('time').textContent+' · '+links[i].querySelector('small').textContent
+ $('#entryCount').textContent=[i+1,nodes.length].map(v=>String(v).padStart(2,'0')).join(' / ')
+ // Keep the active dot visible without scrolling the document a second time.
+ const item=links[i].parentElement,top=item.offsetTop,bottom=top+item.offsetHeight
+ if(list.clientHeight){
+  if(top<list.scrollTop)list.scrollTop=top
+  if(bottom>list.scrollTop+list.clientHeight)list.scrollTop=bottom-list.clientHeight
+ }
+}
+function scrollSpy(){
+ spyFrame=0
+ if(!stops.length)return
+ let i=stops.length-1
+ while(i>0&&scrollY<stops[i]-Math.min(62,(stops[i]-stops[i-1])*.28))i--
+ highlight(i)
+}
+function scheduleSpy(){if(!spyFrame)spyFrame=requestAnimationFrame(scrollSpy)}
+function measureLog(){
+ if(!nodes.length)return
+ const top=$('header').getBoundingClientRect().bottom+(picker.offsetHeight?rail.offsetHeight:8)
+ const end=Math.max(0,document.documentElement.scrollHeight-innerHeight)
+ stops=nodes.map(n=>Math.round(scrollY+n.getBoundingClientRect().top-top))
+ // Last headings can run out of page below them. Reserve a distinct reachable
+ // position for each, including on a tall display, without an empty tail.
+ for(let i=stops.length-1;i>=0;i--)stops[i]=Math.min(stops[i],i===stops.length-1?end:stops[i+1]-52)
+ scheduleSpy()
+}
+function jumpTo(id,initial=false){
+ const i=nodes.findIndex(n=>n.id===id)
+ if(i<0)return
+ measureLog()
+ if(!initial)history.replaceState(null,'','#'+id)
+ window.scrollTo({top:stops[i],behavior:initial?'instant':'auto'})
+ if(!initial&&document.activeElement!==picker)nodes[i].focus({preventScroll:true})
+ scheduleSpy()
+}
+list.onclick=e=>{
+ const a=e.target.closest('a')
+ if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+ e.preventDefault()
+ jumpTo(a.hash.slice(1))
+}
+picker.onchange=()=>jumpTo(picker.value)
+window.addEventListener('hashchange',()=>jumpTo(location.hash.slice(1),true))
+window.addEventListener('scroll',scheduleSpy,{passive:true})
+window.addEventListener('resize',measureLog)
+const logObserver=new ResizeObserver(measureLog)
+for(const el of [$('main'),$('header'),feed,rail])logObserver.observe(el)
+function renderLog(events){
+ const reading=nodes[activeEntry],offset=reading?.getBoundingClientRect().top
+ const preserve=reading&&feed.getBoundingClientRect().top<$('header').offsetHeight&&feed.getBoundingClientRect().bottom>0
+ const oldFocus=document.activeElement?.closest('#timeline a')?.hash
+ const ordered=events.slice().sort((a,b)=>Date.parse(b[0])-Date.parse(a[0]))
+ const markup=(parent,tag,cls='',text='')=>{
+  const el=document.createElement(tag)
+  if(cls)el.className=cls
+  if(text)el.textContent=text
+  parent.appendChild(el);return el
+ }
+ list.replaceChildren();picker.replaceChildren();feed.replaceChildren()
+ const seen=new Set()
+ for(const [time,tag,title,detail,go] of ordered){
+  const clock=date(time)+':'+new Date(time).toISOString().slice(17,19)
+  const short=clock.slice(5)
+  let id='log-'+time.replace(/\D/g,'')
+  while(seen.has(id))id+='-2'
+  seen.add(id)
+  const a=markup(markup(list,'li'),'a')
+  a.href='#'+id;a.title=title
+  a.setAttribute('aria-label',clock+' '+tag+' '+title)
+  markup(a,'time','',short).dateTime=time
+  markup(a,'small','',tag)
+  markup(picker,'option','',short+' · '+tag+'　'+title).value=id
+  const article=markup(feed,'article','update')
+  article.tabIndex=-1;article.id=id;article.setAttribute('aria-labelledby',id+'-title')
+  const info=markup(article,'div','updateInfo')
+  markup(info,'b','',tag)
+  markup(info,'time','',clock).dateTime=time
+  markup(article,'h3','',title).id=id+'-title'
+  const notes=markup(article,'ul')
+  for(const line of detail.match(/[^。！？\n]+[。！？]?/g)||[detail])markup(notes,'li','',line)
+  const label=go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
+  const related=markup(article,'button','related',label+' ')
+  related.dataset.go=go;related.insertAdjacentHTML('beforeend',icon('open'))
+ }
+ nodes=[...feed.children];links=$$('#timeline a');activeEntry=-1
+ rail.hidden=!nodes.length
+ if(!nodes.length){stops=[];feed.textContent='暂无更新记录';return}
+ if(preserve&&ID(reading.id)){
+  const dy=ID(reading.id).getBoundingClientRect().top-offset
+  if(Math.abs(dy)>1)window.scrollBy({top:dy,behavior:'instant'})
+ }
+ if(oldFocus)links.find(a=>a.hash===oldFocus)?.focus({preventScroll:true})
+ measureLog()
+}
 function populate(){
  const a=status
  if(a.public){
@@ -308,7 +416,7 @@ function populate(){
  $('#focusText').textContent=a.focus
  $('#metrics').innerHTML=[[a.files,'份素材核查'],[a.films,'段实拍索引'],['8 / 8','层平面图'],[a.entities,'个 CAD 图元'],[a.dimensions,'条原生尺寸']].map(([v,t])=>'<div class="metric"><strong>'+num(v)+'</strong><span>'+t+'</span></div>').join('')
  $('#gallery').innerHTML=a.gallery.map(([key,title,f,name,t])=>'<button class="shot" data-photo="'+key+'"><span class="poster"><img loading="lazy" src="images/'+key+'.webp?v='+a.id+'" alt="'+title+'"><mark>'+f+'</mark></span><strong>'+icon('open')+title+'</strong><small>'+name+' · '+t+'</small></button>').join('')
- $('#events').innerHTML=a.events.map(([time,tag,title,detail,go])=>'<button class="record" data-go="'+go+'"><time datetime="'+time+'">'+date(time).slice(0,10)+'<br><span>'+date(time).slice(11)+'</span></time><div><b>'+tag+'</b><strong>'+title+'</strong><p>'+detail+'</p></div>'+icon('arrow')+'</button>').join('')
+ renderLog(a.events)
  $('#about').textContent='八张主图统计图元和原生尺寸，不重复计入合图与附图。现场录像共约 '+Math.round(a.seconds/60)+' 分钟，已按原片分段抽查，另标出 '+a.cuts+' 处机内分段。'
  $('#stamp').textContent='数据更新于 '+date(a.time)+' · 北京时间'
  $('#policy').textContent='页面打开时每 45 秒检查一次已同步的进展。阶段估算随复核结果调整，尚未同步的工作不会提前计入。'
@@ -335,7 +443,8 @@ async function sync(manual=false){
    status=next;populate();buildingUI();loadPlan(level,variant,!first)
    if(first){
     start()
-    if(location.hash&&['#scene','#plans','#records','#evidence'].includes(location.hash))requestAnimationFrame(()=>$(location.hash).scrollIntoView({behavior:'instant'}))
+    if(location.hash.startsWith('#log-'))requestAnimationFrame(()=>jumpTo(location.hash.slice(1),true))
+    else if(location.hash&&['#scene','#plans','#records','#evidence'].includes(location.hash))requestAnimationFrame(()=>$(location.hash).scrollIntoView({behavior:'instant'}))
    }else toast('已载入最新进度')
   }else if(manual)toast('当前为最新同步版本 · '+date(status.time))
   $('#linkStatus').textContent='已同步 '+date(status.time).slice(11);$('#sync').classList.remove('wait')

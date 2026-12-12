@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f18"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <meta name="description" content="查看河南大学金明校区图书馆数字重建进度，探索八层空间与现场录像选帧。"><meta property="og:title" content="金明图书馆 · 重建现场"><meta property="og:description" content="八层空间、CAD 图纸与现场记录"><meta property="og:type" content="website"><title>金明图书馆 · 重建现场</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M3 11L18 3l15 8-15 8zM3 18l15 8 15-8M3 25l15 8 15-8' stroke='%235ef3cc' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=36e2ae2ad1">
+<link rel="stylesheet" href="studio.css?v=6e49655c29">
 </head><body>
 <svg id="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
@@ -63,18 +63,25 @@
 <div class="resources" id="downloads" aria-label="项目资料"></div>
 </section>
 <section id="evidence">
-<div class="heading"><h2>实拍与图纸对照</h2><p>点击放大 · 现场录像选帧</p></div>
+<div class="heading"><h2>实拍空间对照</h2><p>点击放大 · 现场录像选帧</p></div>
 <div id="gallery"></div>
 </section>
 <section id="records">
 <div class="heading"><h2>更新记录</h2><p id="stamp"></p></div>
-<div class="logGrid"><div id="events"></div>
-<div class="about"><h3>数据说明</h3><p id="about"></p><p>模型由 V4 原稿分切展示，隐藏旧版桌椅、书架等占位。分层间距仅为看清内部结构。试叠线采用暂定平移，点击标高可切换到图纸原标高。施工图座位不计入现状。</p><p>这里展示研究过程中的简化图，原图与工程文件不随看板发布。图纸偏差来自留出点。纸张折痕和拍摄角度会影响结果，不能直接当作建筑施工误差。</p><p id="policy"></p><button class="btn" id="calc">查看估算方式 <svg><use href="#arrow"/></svg></button></div></div>
-</section>
+<div class="logGrid">
+ <aside class="logIndex" aria-label="更新时间轴">
+  <div class="indexTitle"><span>时间轴</span><span id="entryCount"></span></div>
+  <ol id="timeline" aria-label="选择一条记录"></ol>
+  <label class="jumpMenu"><span>时间轴</span><bdi id="currentTime" aria-hidden="true"></bdi><select id="jump" aria-label="按时间跳到更新记录"></select><svg aria-hidden="true"><use href="#arrow"/></svg></label>
+ </aside>
+ <div class="logBody"><div id="events"></div>
+<div class="about"><h3>数据说明</h3><p id="about"></p><p>模型由 V4 原稿分切展示，隐藏旧版桌椅、书架等占位。分层间距仅为看清内部结构。试叠线采用暂定平移，点击标高可切换到图纸原标高。施工图座位不计入现状。</p><p>这里展示研究过程中的简化图，原图与工程文件不随看板发布。图纸偏差来自留出点。纸张折痕和拍摄角度会影响结果，不能直接当作建筑施工误差。</p><p id="policy"></p><button class="btn" id="calc">查看估算方式 <svg><use href="#arrow"/></svg></button></div>
 <footer><span>河南大学 · 金明校区图书馆</span><span>数字重建 · 阶段预览</span><span id="version"></span></footer>
+</div></div></section>
+
 </main>
 <dialog id="modal"><div id="inside"></div><button id="x" class="btn" aria-label="关闭"><svg><use href="#cross"/></svg></button></dialog>
 <div id="toast" aria-live="polite"></div>
 <noscript>请在浏览器中启用 JavaScript 以查看楼层和进度。</noscript>
-<script type="module" src="app.js?v=36e2ae2ad1"></script>
+<script type="module" src="app.js?v=6e49655c29"></script>
 </body></html>
