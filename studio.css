@@ -180,8 +180,7 @@ dialog.photo{width:min(1400px,96vw)}
 #timeline{position:relative;padding:0;margin:0;list-style:none}
 #timeline::before{content:"";position:absolute;width:1px;left:var(--dot-x);top:42px;bottom:0;background:linear-gradient(#38685f,#2b4054 66%,transparent)}
 #timeline li{position:relative;pointer-events:none}
-#timeline li.pinned{position:sticky;top:var(--topbar);z-index:3}
-#timeline a{pointer-events:auto;position:relative;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:33px 5px 23px 36px;color:var(--sub);line-height:1.3}
+#timeline a{pointer-events:auto;position:sticky;top:var(--topbar);display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:33px 5px 23px 36px;color:var(--sub);line-height:1.3}
 #timeline a::before{content:"";position:absolute;left:calc(var(--dot-x) - 5px);width:9px;height:9px;border:1px solid #708aa0;border-radius:50%;background:var(--bg)}
 #timeline time{font:500 16px/1.25 var(--mono);letter-spacing:.02em;white-space:pre}
 #timeline small,.updateInfo b{display:inline-block;padding:3px 8px;border-radius:5px;background:#172938;color:#bad2e5;font:500 12px/1.4 system-ui,sans-serif}

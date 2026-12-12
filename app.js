@@ -1,4 +1,4 @@
-import {renderModel} from './model.js?v=8bcd6e33e9'
+import {renderModel} from './model.js?v=dbbbe39dee'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], ID=s=>document.getElementById(s)
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>',num=x=>x.toLocaleString('en-US')
 const floorLabel=f=>f===0?'全':f===9?'RF':f+'F'
@@ -399,10 +399,10 @@ document.addEventListener('click',e=>{
   else photo(key)
  }
 })
-// Each time belongs to its own article. Only an explicit selection can change
-// the pinned item. The document is the sole scroll container for the whole log.
+// Every timestamp stays inside its own row. CSS handles the physical handoff.
+// The scroll reader only updates the colour, accessible state and mobile picker.
 const list=$('#timeline'),picker=$('#jump'),feed=$('#events'),rail=$('.logIndex')
-let nodes=[],links=[],activeEntry=-1
+let nodes=[],links=[],activeEntry=-1,endTarget=null
 function selectEntry(i){
  if(i<0||!nodes[i])return
  activeEntry=i
@@ -418,17 +418,37 @@ function selectEntry(i){
 function measureLog(){
  const h=$('header').getBoundingClientRect().height
  $('#records').style.setProperty('--topbar',h+'px')
- if(!list.offsetWidth)return
- const sizes=nodes.map(n=>n.getBoundingClientRect().height)
- links.forEach((a,j)=>a.parentElement.style.height=sizes[j]+'px')
+ if(list.offsetWidth){
+  const sizes=nodes.map(n=>n.getBoundingClientRect().height)
+  links.forEach((a,j)=>a.parentElement.style.height=sizes[j]+'px')
+ }
+}
+function logTop(){
+ return $('header').getBoundingClientRect().bottom+(picker.offsetWidth?rail.getBoundingClientRect().height:0)
+}
+function followLog(){
+ if(!nodes.length)return
+ const edge=logTop()+1
+ const max=document.documentElement.scrollHeight-innerHeight
+ const atEnd=scrollY>=max-1
+ let lo=0,hi=nodes.length
+ while(lo<hi){
+  const mid=(lo+hi)>>1
+  if(nodes[mid].getBoundingClientRect().top<=edge)lo=mid+1
+  else hi=mid
+ }
+ if(!atEnd&&endTarget!==null&&scrollY<endTarget.start-1)endTarget=null
+ const i=atEnd?(endTarget?.index??nodes.length-1):Math.max(0,lo-1)
+ if(i!==activeEntry)selectEntry(i)
 }
 function jumpTo(id,initial=false){
  const i=nodes.findIndex(n=>n.id===id)
  if(i<0)return
  selectEntry(i);measureLog()
- const top=$('header').getBoundingClientRect().bottom+(picker.offsetHeight?rail.offsetHeight:0)
+ const top=scrollY+nodes[i].getBoundingClientRect().top-logTop()
+ endTarget=top>=document.documentElement.scrollHeight-innerHeight-1?{index:i,start:scrollY}:null
  if(!initial)history.replaceState(null,'','#'+id)
- window.scrollTo({top:scrollY+nodes[i].getBoundingClientRect().top-top,behavior:initial?'instant':'auto'})
+ window.scrollTo({top,behavior:initial?'instant':'auto'})
  if(!initial&&document.activeElement!==picker)nodes[i].focus({preventScroll:true})
 }
 list.onclick=e=>{
@@ -438,14 +458,15 @@ list.onclick=e=>{
 }
 picker.onchange=()=>jumpTo(picker.value)
 window.addEventListener('hashchange',()=>location.hash==='#west-lifts'?showEntrance(false):jumpTo(location.hash.slice(1),true))
-const logObserver=new ResizeObserver(measureLog)
+const logObserver=new ResizeObserver(()=>{measureLog();followLog()})
 function renderLog(events){
  const selection=nodes[activeEntry]?.id
- const bar=$('header').offsetHeight
+ const bar=logTop()
  const reading=nodes.find(n=>n.getBoundingClientRect().bottom>bar+1)
  const offset=reading?.getBoundingClientRect().top
  const preserve=reading&&feed.getBoundingClientRect().top<bar+1
  const oldFocus=document.activeElement?.closest('#timeline a')?.hash
+ endTarget=null
  logObserver.disconnect()
  const ordered=events.slice().sort((a,b)=>Date.parse(b[0])-Date.parse(a[0]))
  const markup=(parent,tag,cls='',text='')=>{
@@ -464,7 +485,7 @@ function renderLog(events){
   seen.add(id)
   const a=markup(markup(list,'li'),'a')
   a.href='#'+id;a.title=title
-  a.setAttribute('aria-label','定位并固定 '+clock+' '+tag+' '+title)
+  a.setAttribute('aria-label','跳到 '+clock+' '+tag+' '+title)
   markup(a,'time','',short).dateTime=time
   markup(a,'small','',tag)
   markup(a,'span','pinTitle',title)
@@ -479,7 +500,7 @@ function renderLog(events){
   const titleLink=markup(h,'a','entryLink',title);titleLink.href='#'+id
   const notes=markup(article,'ul')
   for(const line of detail.match(/[^。！？\n]+[。！？]?/g)||[detail])markup(notes,'li','',line)
-  const label=go==='records'?'固定这条记录':go==='west'?'查看西门电梯间':go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
+  const label=go==='records'?'定位这条记录':go==='west'?'查看西门电梯间':go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
   const related=markup(article,'button','related',label+' ')
   related.dataset.go=go;related.insertAdjacentHTML('beforeend',icon('open'))
  }
@@ -561,6 +582,7 @@ $('#sync').onclick=()=>sync(true)
 setInterval(()=>{if(!document.hidden)sync()},45000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
 function position(){
+ followLog()
  let key='scene'
  for(const el of $$('main section'))if(el.getBoundingClientRect().top<innerHeight*.38)key=el.id
  if(innerHeight+scrollY>=document.body.scrollHeight-5)key='records'
