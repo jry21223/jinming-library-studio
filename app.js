@@ -1,4 +1,4 @@
-import {renderModel} from './model.js?v=46889365d6'
+import {renderModel} from './model.js?v=87d2ffcbab'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], ID=s=>document.getElementById(s)
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>',num=x=>x.toLocaleString('en-US')
 const floorLabel=f=>f===0?'全':f===9?'RF':f+'F'
@@ -282,19 +282,54 @@ async function start(){
 }
 const canvas=$('#plan'),c=canvas.getContext('2d')
 const styles={grid:['#89a3c4',.72],cad:['#6cf3d3',1.6],access:['#ffbc7b',1.45],roof:['#71bbff',1.5],liftDoor:['#a6edff',2.15]}
-let liftTarget='',fitLift=false,queuedWest=false
+let liftTarget='',fitLift=false,queuedWest=false,annexTarget=''
 const liftPanel=$('#west-lifts'),liftPins=$('#liftPins')
 function liftUI(){
  const enabled=status?.shafts?.levels[level-1]?.length===2
  $('#liftOrientation').textContent=level===1?'从西门面向馆内':'西侧电梯井 · '+level+'F'
- liftPanel.hidden=!enabled
+ liftPanel.hidden=!enabled||!!annexTarget
+ $('#annexTools').hidden=level>3
+ $('#annexNote').hidden=!annexTarget
+ canvas.dataset.annex=annexTarget
+ active('#annexTools button','annex',annexTarget)
  $('#westLink').classList.toggle('on',enabled&&!!liftTarget)
  if(!enabled){liftTarget='';fitLift=false}
  active('.liftTools button','lift',liftTarget)
 }
+function leaveAnnex(){
+ if(annexTarget&&location.hash.startsWith('#annex-'))history.replaceState(null,'','#plans')
+ annexTarget=''
+}
+function openAnnex(side,floor=level,scroll=false){
+ if(!status||!['n','s'].includes(side)||floor<1||floor>3)return
+ unbig()
+ if(level!==floor||!plan)loadPlan(floor)
+ liftTarget='';fitLift=false;annexTarget=side
+ const y=side==='n'?88500:-6000
+ studyZoom=[18750,y-4025,33000,y+4025]
+ mode='cad';active('#planMode button','plan',mode)
+ building.floor=floor;buildingUI()
+ $('#annexNote strong').textContent=floor+'F · '+(side==='n'?'北':'南')+'附翼 C 梯'
+ $('#annexNote span').textContent=[
+  '双扇向西开。短段只画可读的踏步线，虚线表示定位轴或折断后的线迹。',
+  '长跑与折返段分开画。蓝灰虚线是定位轴，门洞可从扇弧核对。',
+  '仅按门带开口，梯段仍待大样确认。蓝灰虚线是定位轴。'
+ ][floor-1]+' V4 此处仍为简化连接体。'
+ history.replaceState(null,'','#annex-'+floor+'-'+side)
+ liftUI();draw()
+ if(scroll)$('#plans').scrollIntoView({behavior:'instant',block:'start'})
+}
+function annexLink(){
+ const m=location.hash.match(/^#annex-([123])-([ns])$/)
+ if(!m)return false
+ openAnnex(m[2],+m[1],true);return true
+}
+$('#annexTools').onclick=e=>{const b=e.target.closest('[data-annex]');if(b)openAnnex(b.dataset.annex)}
+$('#exitAnnex').onclick=()=>reset()
 function focusLift(id='both',floor=level){
  if(!status?.westEntry)return
  if(!['both','NA','SA'].includes(id))return
+ leaveAnnex()
  if(level!==floor||!plan)loadPlan(floor)
  if(mode!=='cad')$('#planMode [data-plan="cad"]').click()
  studyZoom=null;liftTarget=id;fitLift=true
@@ -325,6 +360,7 @@ function showLiftPlan(w,h,x,y,width,height,inset){
  pan=[(x+width/2-cx)*mag*orig+inset/2-8,(cy+height/2-y)*mag*orig-5]
 }
 function paintLifts(w,h){
+ if(annexTarget)return
  const show=(level===1||!!liftTarget)&&mode!=='paper'&&status.shafts&&plan
  if(!show)return
  const matrix=c.getTransform(),ratio=canvas.width/w
@@ -394,7 +430,8 @@ function draw(){
   const [u,v,j,k]=studyZoom
   const original=Math.min((w-inset-22)/sx,(h-116)/sy)
   mag=Math.max(.63,Math.min(32,Math.min((w-inset-44)/(j-u),(h-152)/(k-v))/original))
-  pan=[(x+sx/2-(u+j)/2)*mag*original+inset/2-11,((v+k)/2+y*-1-sy/2)*mag*original]
+  // The stored north edge is a maximum Y. The drawing centre is y - sy/2.
+  pan=[(x+sx/2-(u+j)/2)*mag*original+inset/2-11,((v+k)/2-y+sy/2)*mag*original]
  }
  const s=mag*Math.min((w-inset-22)/sx,(h-116)/sy)
  const left=(w-inset-sx*s)/2+pan[0],top=(h-sy*s)/2+pan[1]
@@ -410,12 +447,14 @@ function draw(){
  if(mode!=='paper'){
   c.lineJoin='round'
   for(const [k,[col,width]] of Object.entries(styles)){
+   if(annexTarget&&k==='grid')c.setLineDash([6/s,5/s])
    c.strokeStyle=col;c.globalAlpha=k==='grid'?.57:.98;c.lineWidth=width/s*Math.min(1.4,Math.pow(mag,.13))
    c.beginPath()
    for(const l of plan.layers[k]||[]){
     c.moveTo(l[0][0],l[0][1]);for(let j=1;j<l.length;j++)c.lineTo(l[j][0],l[j][1])
    }
    c.stroke()
+   if(annexTarget&&k==='grid')c.setLineDash([])
   }
   c.globalAlpha=1
  }
@@ -540,10 +579,17 @@ $('#points').onclick=e=>{
  draw()
 }
 $('#floors').innerHTML=Array.from({length:8},(_,i)=>'<button data-floor="'+(i+1)+'">'+(i+1)+'F</button>').join('')
-$('#floors').onclick=e=>{const b=e.target.closest('button');if(!b||!status)return;const target=liftTarget;loadPlan(+b.dataset.floor);if(target){liftTarget=target;fitLift=true;liftUI()}building.floor=level;buildingUI()}
+$('#floors').onclick=e=>{
+ const b=e.target.closest('button');if(!b||!status)return
+ const floor=+b.dataset.floor
+ if(annexTarget&&floor<=3){openAnnex(annexTarget,floor);return}
+ const target=liftTarget;loadPlan(floor)
+ if(target){liftTarget=target;fitLift=true;liftUI()}
+ building.floor=level;buildingUI()
+}
 $('#planMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.plan;active('#planMode button','plan',mode);draw()}
 $('#fold').onclick=e=>{risk=!risk;e.currentTarget.classList.toggle('on',risk);e.currentTarget.setAttribute('aria-pressed',String(risk));e.currentTarget.textContent=risk?'隐藏折痕':'显示折痕';draw()}
-function reset(){studyZoom=null;liftTarget='';fitLift=false;liftUI();pan=[0,0];mag=1;draw()}
+function reset(){studyZoom=null;leaveAnnex();liftTarget='';fitLift=false;liftUI();pan=[0,0];mag=1;draw()}
 function magnify(v,x=0,y=0){
  fitLift=false;studyZoom=null
  const n=Math.min(32,Math.max(.63,mag*v)),r=n/mag
@@ -612,6 +658,7 @@ document.addEventListener('click',e=>{
   const key=b.dataset.go
   if(key==='records'){jumpTo(b.closest('article').id);return}
   if(key==='west'){showEntrance();return}
+  if(/^annex-[123]-[ns]$/.test(key)){openAnnex(key.at(-1),+key[6],true);return}
   if(/^(stairs|lifts)(?:-[1-8](?:-[ens]|-v4)?)?$/.test(key)){
    history.replaceState(null,'','#'+key);studyLink();return
   }
@@ -681,7 +728,7 @@ list.onclick=e=>{
  e.preventDefault();jumpTo(a.hash.slice(1))
 }
 picker.onchange=()=>jumpTo(picker.value)
-window.addEventListener('hashchange',()=>location.hash==='#west-lifts'?showEntrance(false):studyLink()||jumpTo(location.hash.slice(1),true))
+window.addEventListener('hashchange',()=>location.hash==='#west-lifts'?showEntrance(false):studyLink()||annexLink()||jumpTo(location.hash.slice(1),true))
 const logObserver=new ResizeObserver(()=>{measureLog();followLog()})
 function renderLog(events){
  const selection=nodes[activeEntry]?.id
@@ -726,7 +773,7 @@ function renderLog(events){
   for(const line of detail.match(/[^。！？\n]+[。！？]?/g)||[detail])markup(notes,'li','',line)
   const [,floor,wing]=go.split('-')
   const label=go.endsWith('-v4')?'对照井道与楼梯平台':go.startsWith('stairs-')?'核对 '+floor+'F '+titleOf[wing.toUpperCase()]:go.startsWith('lifts-')?'查看 '+floor+'F 电梯井':go==='stairs'?'核对楼梯':go==='lifts'?'查看贯通井道':go==='records'?'定位这条记录':go==='west'?'查看西门电梯间':go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
-  const related=markup(article,'button','related',label+' ')
+  const related=markup(article,'button','related',(go.startsWith('annex-')?'查看 '+floor+'F '+(wing==='n'?'北':'南')+'附翼 C 梯':label)+' ')
   related.dataset.go=go;related.insertAdjacentHTML('beforeend',icon('open'))
  }
  nodes=[...feed.children];links=$$('#timeline a')
@@ -792,6 +839,7 @@ async function sync(manual=false){
    if(first){
     start()
     if(/^#(stairs|lifts)/.test(location.hash))requestAnimationFrame(studyLink)
+    else if(location.hash.startsWith('#annex-'))requestAnimationFrame(annexLink)
     else if(location.hash==='#west-lifts')requestAnimationFrame(()=>showEntrance(false))
     else if(location.hash.startsWith('#log-'))requestAnimationFrame(()=>jumpTo(location.hash.slice(1),true))
     else if(location.hash&&['#scene','#plans','#records','#evidence'].includes(location.hash))requestAnimationFrame(()=>$(location.hash).scrollIntoView({behavior:'instant'}))

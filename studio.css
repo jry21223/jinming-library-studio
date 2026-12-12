@@ -238,6 +238,18 @@ dialog.photo{width:min(1400px,96vw)}
 .planHead,#west-lifts,.liftTools,.inModel{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .planHead{justify-content:space-between;gap:9px;margin-bottom:14px}
 .planHead #floors{margin:0}
+.planShortcuts,#annexTools,#annexNote{display:flex;align-items:center;gap:8px}
+#annexTools .btn{height:39px;border-color:#455365;color:#c3d9ee}
+#annexTools .btn.on{color:#ffcf9a;background:#432f22;border-color:#996340}
+#annexNote{margin:0 0 14px;border-left:3px solid #ffba78;padding:10px 14px;background:#192432;color:#c8dbee;font-size:13px;line-height:1.6}
+#annexNote strong{color:#ffcf9a;white-space:nowrap}
+#exitAnnex{margin-left:auto;white-space:nowrap}
+@media(max-width:760px){
+ .planShortcuts,#annexTools{gap:5px}
+ #annexTools .btn{height:33px;padding:0 7px;font-size:12px}
+ #annexNote{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:12px;padding:7px 10px}
+ #annexNote span{grid-row:2;grid-column:span 2}
+}
 .westLink{height:39px;color:var(--teal);border-color:#29605d}
 #west-lifts{margin:0 0 14px;font-size:13px;color:var(--sub)}
 .liftTools{gap:5px}

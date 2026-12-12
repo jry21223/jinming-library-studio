@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f18"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <meta name="description" content="查看河南大学金明校区图书馆数字重建进度，探索八层空间与现场录像选帧。"><meta property="og:title" content="金明图书馆 · 重建现场"><meta property="og:description" content="八层空间、CAD 图纸与现场记录"><meta property="og:type" content="website"><title>金明图书馆 · 重建现场</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M3 11L18 3l15 8-15 8zM3 18l15 8 15-8M3 25l15 8 15-8' stroke='%235ef3cc' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=46889365d6">
+<link rel="stylesheet" href="studio.css?v=87d2ffcbab">
 </head><body>
 <svg id="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
@@ -61,13 +61,15 @@
 <section id="plans">
 <div class="heading"><h2>楼层图纸</h2><p>北向上 · 红色为 V4 投影 · 单位 mm</p></div>
 <div class="planHead"><div id="floors" class="tabs" aria-label="选择图纸楼层"></div>
- <a class="btn westLink" id="westLink" href="#west-lifts"><svg><use href="#focus"/></svg>西门电梯间</a></div>
+ <div class="planShortcuts"><div id="annexTools" role="group" aria-label="附翼 C 梯" hidden><button class="btn" data-annex="n">北侧 C 梯</button><button class="btn" data-annex="s">南侧 C 梯</button></div>
+ <a class="btn westLink" id="westLink" href="#west-lifts"><svg><use href="#focus"/></svg>西门电梯间</a></div></div>
 <div id="west-lifts" hidden>
  <span id="liftOrientation">从西门面向馆内</span>
  <div class="liftTools"><button data-lift="both">看两侧</button><button data-lift="NA">左 · 北侧</button><button data-lift="SA">右 · 南侧</button></div>
  <button class="inModel" id="inStack">看贯通位置 <svg><use href="#layers"/></svg></button>
  <button class="inModel" id="inModel">看 V4 候梯厅 <svg><use href="#open"/></svg></button>
 </div>
+<div id="annexNote" role="status" hidden><strong></strong><span></span><button class="btn" id="exitAnnex">看全图</button></div>
 <div class="pair">
  <div class="sheet" id="sheet">
  <canvas id="plan" tabindex="0" aria-label="CAD 与归正底图，可拖动平移、滚轮缩放"></canvas>
@@ -102,5 +104,5 @@
 <dialog id="modal"><div id="inside"></div><button id="x" class="btn" aria-label="关闭"><svg><use href="#cross"/></svg></button></dialog>
 <div id="toast" aria-live="polite"></div>
 <noscript>请在浏览器中启用 JavaScript 以查看楼层和进度。</noscript>
-<script type="module" src="app.js?v=46889365d6"></script>
+<script type="module" src="app.js?v=87d2ffcbab"></script>
 </body></html>
