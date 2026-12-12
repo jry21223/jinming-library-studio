@@ -1,4 +1,4 @@
-import {renderModel} from './model.js?v=0b2690b268'
+import {renderModel} from './model.js?v=7714f688b1'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], ID=s=>document.getElementById(s)
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>',num=x=>x.toLocaleString('en-US')
 const floorLabel=f=>f===0?'全':f===9?'RF':f+'F'
@@ -52,7 +52,7 @@ function studyUI(){
  const bars=lift?['8','层连续定位','4','条井道参考轴']:[String(sum),'整段踏面',String(here),'原层切片保留']
  $('#studyReadout').innerHTML=[0,2].map(j=>'<div class="inspectNum"><strong>'+bars[j]+'</strong>'+bars[j+1]+'</div>').join('')
  $('#studyCaption').textContent=lift?'1F 至 8F · '+(slice?'分层井框':'贯通位置示意')+' · '+f+'F 高亮':f+'F → '+end+' · '+titleOf[s]+' · '+(slice?'本层切片 '+here:'完整梯段 '+sum)+' 块踏面'
- $('#studyKey span').textContent=lift?'各层共同范围':'本层 CAD'
+ $('#studyKey span').textContent=lift?'南北对称交集':'本层 CAD'
  $('#studyKey span+span').textContent=lift?'本层井框':'V4 踏面投影'
  $('#studyCut').textContent=lift?(slice?'看贯通':'看分层'):(slice?'看完整梯段':'看原切片')
  $('#studyCut').classList.toggle('on',slice)
@@ -66,13 +66,18 @@ function studyUI(){
  if(lift){
   const note=['井道和候梯厅分开标，左右均从西门朝馆内辨认。','按隔墙识别双井，排除了轿厢符号。','前室朝中庭开门，另一端是窗。南侧外井靠近折痕，门位误差较大。','按两侧墙线转折分别定位井门。','前室向中庭和楼翼两端开门，通楼梯的侧门单独保留。','前室开口与井门分别定位。','附墙和成对柱位在折痕旁单独辨认。','井框与门线分层。上端只标到八楼楼面，井顶待核。']
   $('#studySummary').textContent='从西门向东，左北右南。两侧各两井，从一楼贯穿到八楼。'+note[f-1]
-  $('#studyIssue').textContent='浅黄短线标示本层门位，净宽待核。各层共同范围只供定位。V4 原稿的井壁在层间仍有断带。'
+  $('#studyIssue').textContent='浅黄短线标门位，净宽待核。外侧横框仅标楼层高度。对称交集只供定位。V4 的井壁在层间仍有断带，原模型候梯厅在井道另一侧。'
  }else if(s==='E'){
   $('#studySummary').textContent='V4 南北各 25 块踏面，汇合处已到上一楼层。原切片把两端各两块踏面分给了上一层。'
   $('#studyIssue').textContent=f===4?'图纸能确认四楼接三楼的楼梯。从四楼再上五楼的对应关系仍待核。':f===1?'一楼图纸只显示南端西跑和北端东跑。断线外用虚线表示，平台位置还要核实。':'图纸和实拍支持两列梯段与半层平台。现有 V4 的汇合位置、标高与图纸推定有差别。'
  }else{
   $('#studySummary').textContent='本翼图纸有西侧 A 和东侧 B 两处梯间。V4 只识别出一处折返梯，沿东西向行进。其两跑对应同一部楼梯。'
-  $('#studyIssue').textContent=(studyEast?'东侧 B 处未找到对应的 V4 梯段。':'西侧 A 的图线沿南北向，和 V4 踏面方向不同。')+(f===8?'完整梯段含屋面续跑 13 块，末级与屋面砖的间隙只有 30 mm。':'水平坐标为暂定试叠。')
+  const floorNote={
+   1:'本层仅画出可辨的踏步横线和折断线，未用它们推算总级数。',
+   5:studyEast?'候梯厅与梯间侧门已分别画出，门口净宽待核。':'位置按暂定坐标叠合。',
+   8:studyEast?'东侧门号与纸上跨度不符。完整梯段含上屋面的 13 级。':'前两跑暂叠在候梯厅一带。另有上屋面 13 级，末级距屋面砖底仅 30 mm。'
+  }
+  $('#studyIssue').textContent=(studyEast?'东侧 B 处未找到对应的 V4 梯段。':'西侧 A 的图线沿南北向，和 V4 踏面方向不同。')+(floorNote[f]||'水平坐标为暂定试叠。')
  }
  paintStudy()
 }
@@ -101,6 +106,9 @@ function paintStudy(){
     if(p.every(q=>q[0]<x0)||p.every(q=>q[0]>x1)||p.every(q=>q[1]<y0)||p.every(q=>q[1]>y1))continue
     stroke(p,color,layer==='grid'?.6:1.15)
    }
+  }
+  if(!lift){
+   for(const door of plan.layers.liftDoor||[])stroke(door,'#a6edff',1.8)
   }
   if(lift){
    for(const r of status.shafts.shared[j])stroke(rect(r),'#65f4d6',1,'#46d3ad55')
@@ -166,6 +174,14 @@ function buildingUI(){
  view?.set({...building,west:f>0&&f<9&&building.mode==='solo'&&!building.overlay?status.shafts?.levels[f-1]:null,overlay:building.overlay&&vectorRev===status.id})
  if(view&&building.overlay&&vectorRev!==status.id)fetchVectors()
 }
+// Recolour only an existing, complete door stroke. Never bridge a gap in the CAD.
+function westDoorLine(f){
+ const doors=new Set()
+ for(const side of status.shafts?.levels[f-1]||[]){
+  for(const [a,b] of side.liftDoors){doors.add(a+'|'+b);doors.add(b+'|'+a)}
+ }
+ return l=>l.length===2&&doors.has(l[0]+'|'+l[1])
+}
 async function fetchVectors(){
  const rev=status.id
  if(vectorRequest===rev)return
@@ -175,6 +191,10 @@ async function fetchVectors(){
   if(!r.ok)throw Error(r.status)
   const book=await r.json()
   if(rev!==status.id)return
+  for(const [j,row] of book.entries()){
+   const isDoor=westDoorLine(j+1)
+   for(const entry of row)if(entry[0]==='access'&&isDoor(entry[2]))entry[0]='liftDoor'
+  }
   view.projectLines(book,status.floors);vectorRev=rev
  }catch(e){
   if(rev!==status.id)return
@@ -232,13 +252,13 @@ async function start(){
  try{
   view=await renderModel($('#model'),status.base.geometry.slice(0,10),status.stairs,status.shafts)
   $('#loading').hidden=true;buildingUI()
-  if(queuedWest&&building.mode==='solo'&&building.floor===1&&!building.overlay)view.west()
+  if(queuedWest&&building.mode==='solo'&&building.floor>0&&building.floor<9&&!building.overlay)view.west()
   queuedWest=false
   if(view.kind!=='V4')$('#wire').hidden=true
  }catch(e){$('#loading').innerHTML='模型暂未载入，<button id="again">点击重试</button>';$('#again').onclick=()=>location.reload();console.warn(e.message)}
 }
 const canvas=$('#plan'),c=canvas.getContext('2d')
-const styles={grid:['#89a3c4',.72],cad:['#6cf3d3',1.6],access:['#ffbc7b',1.45],roof:['#71bbff',1.5]}
+const styles={grid:['#89a3c4',.72],cad:['#6cf3d3',1.6],access:['#ffbc7b',1.45],roof:['#71bbff',1.5],liftDoor:['#a6edff',2.15]}
 let liftTarget='',fitLift=false,queuedWest=false
 const liftPanel=$('#west-lifts'),liftPins=$('#liftPins')
 function liftUI(){
@@ -449,7 +469,10 @@ async function loadPlan(f,k='main',keep=false){
  try{
   const [main,alt]=await Promise.all([layer(f,'main'),variant==='main'?null:layer(f,variant)])
   if(req!==seq)return
-  plan={...(alt||main),layers:main.layers,main:drawingBounds(main)}
+  const isDoor=westDoorLine(f),access=main.layers.access||[]
+  const layers={...main.layers,access:access.filter(l=>!isDoor(l)),liftDoor:access.filter(isDoor)}
+  plan={...(alt||main),layers,main:drawingBounds(main)}
+  canvas.dataset.doorLines=layers.liftDoor.length
   $('#planIssue').textContent='';$('#scale').hidden=false
   canvas.dataset.source=f+'-'+variant;draw();paintStudy()
  }catch(e){
@@ -463,11 +486,11 @@ function fileLink(){return ""}
 function report(){
  const r=status.floors[level-1],v=r.variants.find(a=>a.code===variant)
  const cells=[['图纸标高',(r.z/1000).toFixed(3),'m'],['V4 标高',(r.model/1000).toFixed(3),'m'],['图注建筑面积',num(r.area),'㎡'],['候选投影面积',num(+r.polygon.toFixed(1)),'㎡'],['留出点中位偏差',v.median.toFixed(1),'mm'],['最大偏差',Number(v.peak).toFixed(1),'mm']]
- $('#floorPanel').innerHTML='<h3><span>'+r.f+'F</span>'+r.name+'</h3><p class="minor">'+v.source+'　·　'+num(r.entities)+' 个图元　·　'+r.dimensions+' 条尺寸</p><div class="legend">'+['轴网与柱','轮廓与墙','交通与门窗','洞口与平台'].map((s,i)=>'<span><i style="--c:'+Object.values(styles)[i][0]+'"></i>'+s+'</span>').join('')+'</div><div class="grid">'+cells.map(([k,v,u])=>'<div><small>'+k+'</small><strong>'+v+'</strong><span>'+u+'</span></div>').join('')+'</div><p class="warn">'+v.over+' / '+v.n+' 个留出点超过 30 mm。'+(r.model!==r.z?'V4 标高差 '+(r.model>r.z?'+':'')+num(r.model-r.z)+' mm。':'')+'</p><p>'+r.notes.join(' ')+'</p><p class="minor">面积口径　'+r.scope+'。</p><div class="details">'+'<button id="toModel" class="btn">在 V4 上试叠 '+icon('cube')+'</button></div>'
+ $('#floorPanel').innerHTML='<h3><span>'+r.f+'F</span>'+r.name+'</h3><p class="minor">'+v.source+'　·　'+num(r.entities)+' 个图元　·　'+r.dimensions+' 条尺寸</p><div class="legend">'+['轴网与柱','轮廓与墙','交通与门窗','洞口与平台',...([3,4,5,6,8].includes(level)?['西侧电梯门']:[])].map((s,i)=>'<span><i style="--c:'+Object.values(styles)[i][0]+'"></i>'+s+'</span>').join('')+'</div><div class="grid">'+cells.map(([k,v,u])=>'<div><small>'+k+'</small><strong>'+v+'</strong><span>'+u+'</span></div>').join('')+'</div><p class="warn">'+v.over+' / '+v.n+' 个留出点超过 30 mm。'+(r.model!==r.z?'V4 标高差 '+(r.model>r.z?'+':'')+num(r.model-r.z)+' mm。':'')+'</p><p>'+r.notes.join(' ')+'</p><p class="minor">面积口径　'+r.scope+'。</p><div class="details">'+'<button id="toModel" class="btn">在 V4 上试叠 '+icon('cube')+'</button></div>'
  if(status.public){
   $('.legend').insertAdjacentHTML('beforeend','<span><i style="--c:#ffa294"></i>V4 投影</span>')
   $('#toModel').insertAdjacentHTML('afterend','<button class="btn" id="whatPlan">怎样看图 '+icon('info')+'</button>')
-  $('#whatPlan').onclick=()=>show('<h2>怎样看图</h2><p>红色只含旧模型的部分投影和参考框，按暂定坐标叠合。完整楼梯与电梯井请在总览的「楼梯与电梯」查看。单独点 CAD 可以只看正在还原的线稿。切换底图编号会改变对应的核查点和折痕区域。</p><h3>留出点</h3><p>配准图纸时，留下一些点不参与拟合，用来观察局部偏差。放大可看轴号和偏差，橙点超过 30 mm。各照片的复核点不同，不能用中位偏差比较楼层的还原完成度。</p><h3>使用范围</h3><p>本站只展示简化后的研究图，不能用来放样或导航。面积为图注与阶段推定，尚未做实测验收。</p>')
+  $('#whatPlan').onclick=()=>show('<h2>怎样看图</h2><p>红色只含旧模型的部分投影和参考框，按暂定坐标叠合。完整楼梯与电梯井请在总览的「楼梯与电梯」查看。单独点 CAD 可以只看正在还原的线稿。浅蓝色短线是西侧电梯门，未画短线的层保留图纸开口。切换底图编号会改变对应的核查点和折痕区域。</p><h3>留出点</h3><p>配准图纸时，留下一些点不参与拟合，用来观察局部偏差。放大可看轴号和偏差，橙点超过 30 mm。各照片的复核点不同，不能用中位偏差比较楼层的还原完成度。</p><h3>使用范围</h3><p>本站只展示简化后的研究图，不能用来放样或导航。面积为图注与阶段推定，尚未做实测验收。</p>')
  }
  if(level===1){
   const note=document.createElement('p')
@@ -566,7 +589,9 @@ document.addEventListener('click',e=>{
   const key=b.dataset.go
   if(key==='records'){jumpTo(b.closest('article').id);return}
   if(key==='west'){showEntrance();return}
-  if(key==='stairs'||key==='lifts'){history.replaceState(null,'','#scene');openStudy(key==='lifts'?'L':'E',key==='lifts'?1:3);return}
+  if(/^(stairs|lifts)(?:-[1-8](?:-[ens])?)?$/.test(key)){
+   history.replaceState(null,'','#'+key);studyLink();return
+  }
   if(!isNaN(Number(key))){choose(Number(key));location.hash='plans'}
   else if(key==='plans')location.hash='plans'
   else photo(key)
@@ -676,7 +701,8 @@ function renderLog(events){
   const titleLink=markup(h,'a','entryLink',title);titleLink.href='#'+id
   const notes=markup(article,'ul')
   for(const line of detail.match(/[^。！？\n]+[。！？]?/g)||[detail])markup(notes,'li','',line)
-  const label=go==='stairs'?'核对楼梯':go==='lifts'?'查看贯通井道':go==='records'?'定位这条记录':go==='west'?'查看西门电梯间':go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
+  const [,floor,wing]=go.split('-')
+  const label=go.startsWith('stairs-')?'核对 '+floor+'F '+titleOf[wing.toUpperCase()]:go.startsWith('lifts-')?'查看 '+floor+'F 电梯井':go==='stairs'?'核对楼梯':go==='lifts'?'查看贯通井道':go==='records'?'定位这条记录':go==='west'?'查看西门电梯间':go==='plans'?'查看楼层图纸':/^[1-8]$/.test(go)?'查看 '+go+'F 图纸':'查看实拍对照'
   const related=markup(article,'button','related',label+' ')
   related.dataset.go=go;related.insertAdjacentHTML('beforeend',icon('open'))
  }

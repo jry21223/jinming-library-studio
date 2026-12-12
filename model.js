@@ -141,7 +141,7 @@ export async function renderModel(el,rev,book,shafts){
     }
     hull.push([xmin,ymin,z,xmax,ymax,z])
    }
-   return {paths:[...paths.values()],hull,dz:(levels[i].model-levels[i].z)/1000}
+   return {paths:[...paths.values()].sort((a,b)=>Number(a.cat==='liftDoor')-Number(b.cat==='liftDoor')),hull,dz:(levels[i].model-levels[i].z)/1000}
   })
   queue()
  }
@@ -266,11 +266,12 @@ export async function renderModel(el,rev,book,shafts){
   }
   ink.setTransform(pr,0,0,pr,0,0);ink.clearRect(0,0,w,h)
   if(cad){
-   const colors={cad:'#6cf3d3',access:'#ffbc7b',roof:'#71bbff'}
+   const colors={cad:'#6cf3d3',access:'#ffbc7b',roof:'#71bbff',liftDoor:'#a6edff'}
    ink.lineJoin='round';ink.lineWidth=w<500?1:1.35
    for(const {cat,z,path} of cad.paths){
     const line=new Path2D()
     line.addPath(path,new DOMMatrix([scale*R[0],-scale*U[0],scale*R[1],-scale*U[1],cx,cy-(z+(f-1)*space+(byFloor?cad.dz:0))*C*scale]))
+    ink.lineWidth=(w<500?1:1.35)*(cat==='liftDoor'?1.5:1)
     ink.strokeStyle=colors[cat];ink.stroke(line)
    }
   }
@@ -286,7 +287,9 @@ export async function renderModel(el,rev,book,shafts){
     ink.beginPath();ink.moveTo(...pt(x1,y1))
     for(const p of [[x1,y2],[x2,y2],[x2,y1]])ink.lineTo(...pt(...p))
     ink.closePath();ink.fill();ink.stroke()
-    const txt='V4 · '+row.label,k=Math.ceil(ink.measureText(txt).width)+20
+    // row.model is the V4 waiting lobby floor, not the paper shaft footprint.
+    const txt=row.id==='NA'?'V4 · 北侧候梯厅':'V4 · 南侧候梯厅'
+    const k=Math.ceil(ink.measureText(txt).width)+20
     const side=x+k+21>w?-1:1
     const top=Math.min(h-16,Math.max(16,y+(i?1:-1)*14))
     const u=Math.max(1,Math.min(w-k-1,x+(side<0?-k-18:18)))
@@ -394,7 +397,8 @@ function drawStack({ctx:c,ink,w,h,pr,yaw,pitch,zoom,pan,shafts,f,slice}){
   c.setLineDash([])
   for(const side of [0,1]){
    const col=tint[side]
-   path(corners(pad[side],z),selected?col:col+'61',selected?col+'29':col+'09')
+   // Level guides are open in the middle, including at each shaft position.
+   path(corners(pad[side],z),selected?col:col+'61',null)
   }
  }
  if(!slice){
