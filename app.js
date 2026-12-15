@@ -2,7 +2,7 @@
 layout: null
 ---
 {% capture core %}{% include core-app.js %}{% endcapture %}{% capture before %}import {renderModel} from './model.js?v=ac3851cfb3'
-{% endcapture %}{% capture after %}import {renderModel} from './model.js?v=39bd0af114'
+{% endcapture %}{% capture after %}import {renderModel} from './model.js?v=c353ab4588'
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}const building={mode:'split',floor:0,gap:9,line:false,overlay:false,byFloor:true,study:'E',slice:false,conflict:false}
 {% endcapture %}{% capture after %}const building={mode:'solid',floor:0,gap:9,line:false,overlay:false,byFloor:true,study:'E',slice:false,conflict:false}
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} $('.progress').hidden=on
@@ -28,6 +28,9 @@ layout: null
  if(f===9||!f)building.overlay=false
 {% endcapture %}{% capture after %}{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} const go={scene:'查看分层模型',plans:'查看楼层图纸',evidence:'查看实拍对照',records:'查看更新记录'}
 {% endcapture %}{% capture after %} const go={scene:'查看建筑模型',plans:'查看楼层图纸',evidence:'查看实拍对照',records:'查看更新记录'}
+{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} const top=scrollY+nodes[i].getBoundingClientRect().top-logTop()
+{% endcapture %}{% capture after %} // A fractional scroll target can leave the selected stamp just below its sticky edge.
+ const top=Math.ceil(scrollY+nodes[i].getBoundingClientRect().top-logTop())
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}  $('#linkStatus').textContent='已同步 '+date(status.time).slice(11);$('#sync').classList.remove('wait')
 {% endcapture %}{% capture after %}  const label=location.protocol==='file:'?'已同步 ':'更新于 '
   $('#linkStatus').textContent=label+date(status.time).slice(5).replace('-','.')
