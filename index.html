@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f18"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
-<meta name="description" content="查看河南大学金明校区图书馆数字重建进度，探索八层空间与现场录像选帧。"><meta property="og:title" content="金明图书馆 · 重建现场"><meta property="og:description" content="八层空间、CAD 图纸与现场记录"><meta property="og:type" content="website"><title>金明图书馆 · 重建现场</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M3 11L18 3l15 8-15 8zM3 18l15 8 15-8M3 25l15 8 15-8' stroke='%235ef3cc' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=ac3851cfb3">
-</head><body>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f6f0"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta name="description" content="从一楼中庭到八楼露台，逐层查看河南大学金明校区图书馆的三维模型、建筑图纸与实拍记录。"><meta property="og:title" content="金明图书馆数字重建档案 · 河南大学金明校区"><meta property="og:description" content="逐层探索图书馆的三维空间，对照建筑图纸和现场记录，查看七个阶段的重建进度。"><meta property="og:type" content="website"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="images/hall.webp"><meta property="og:image:width" content="480"><meta property="og:image:height" content="270"><meta property="og:image:alt" content="从二楼回廊望向图书馆中庭和题词墙"><title>金明图书馆数字重建档案 · 河南大学金明校区</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 50'%3E%3Cpath d='M2 42H70M19 39H53M22 36H50M1 24H16V39H3V24M57 24H71V39H57ZM2 29H16M2 34H16M57 29H70M57 34H70M16 39V10H22V36M56 39V10H50V36M10 10L29 3H43L62 10ZM16 16H22M16 22H22M16 28H22M50 16H56M50 22H56M50 28H56M26 11V27M32 11V27M40 11V27M46 11V27M24 27H48V29H24ZM28 30V36M34 30V36M38 30V36M44 30V36' stroke='%2398382c' stroke-width='2.8' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="studio.css?v=39bd0af114">
+</head><body data-edition="archive">
 <svg id="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
 <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></symbol>
@@ -18,18 +18,29 @@
 <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7v.5"/></symbol>
 </defs></svg>
 <header><div class="wrap nav">
-<a class="brand" href="#scene"><svg viewBox="0 0 38 40" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 11 19 2l17 9-17 9zM9 11l10-5 10 5-10 5zM2 16l17 9 17-9v4l-17 9-17-9zM2 25l17 9 17-9v4l-17 9-17-9z"/></svg><strong>金明图书馆</strong><span>重建现场</span></a>
-<nav aria-label="主目录"><a href="#scene" class="on">总览</a><a href="#plans">楼层图纸</a><a href="#evidence">实拍对照</a><a href="#records">更新记录</a></nav>
+<a class="brand" href="#scene" aria-label="金明图书馆重建现场，回到总览">
+ <svg viewBox="0 0 72 44" aria-hidden="true"><g stroke="currentColor" stroke-width="1.55" stroke-linecap="square" stroke-linejoin="miter">
+ <path d="M2 42H70M19 39H53M22 36H50M1 24H16V39H3V24M57 24H71V39H57ZM2 29H16M2 34H16M57 29H70M57 34H70M16 39V10H22V36M56 39V10H50V36M10 10L29 3H43L62 10ZM16 16H22M16 22H22M16 28H22M50 16H56M50 22H56M50 28H56M26 11V27M32 11V27M40 11V27M46 11V27M24 27H48V29H24ZM28 30V36M34 30V36M38 30V36M44 30V36"/>
+ </g></svg><strong>金明图书馆<small>JINMING LIBRARY</small></strong><span>重建现场</span></a>
+<nav aria-label="主目录"><a href="#scene" class="on" aria-current="location">项目总览</a><a href="#plans">楼层图纸</a><a href="#evidence">实拍对照</a><a href="#records">更新记录</a></nav>
 <button class="sync" id="sync" title="立即检查进度"><i></i><span id="linkStatus" aria-live="polite">连接中</span><svg><use href="#refresh"/></svg></button>
 </div></header>
 <main class="wrap">
 <section id="scene">
 <div class="hero">
+<aside class="progress foreword" aria-label="项目总览与进度">
+  <div class="location"><i></i>河南大学　金明校区</div>
+  <h1>金明图书馆<span>数字重建档案</span></h1>
+  <div class="total"><div><strong id="total">—</strong><span>%</span></div><div class="topline"><span class="eyebrow">项目总进度</span><button id="method" aria-label="查看进度估算依据">工作量估算 <svg aria-hidden="true"><use href="#info"/></svg></button></div></div>
+  <div role="progressbar" id="bar" aria-label="项目总进度" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+  <div class="current"><span id="phase">正在读取</span><p id="focusText"></p></div>
+  <a href="#records" class="chronicle">查看更新记录 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+</aside>
 <div class="viewport" id="model">
- <div class="modelhead"><span class="eyebrow"><i></i>V4 <b>/</b> 空间基准</span>
- <div class="tabs" id="modes"><button data-mode="solid"><svg><use href="#cube"/></svg>整体</button><button class="on" data-mode="split"><svg><use href="#layers"/></svg>分层</button><button data-mode="solo"><svg><use href="#focus"/></svg>单层</button><button data-mode="study">楼梯与电梯</button></div></div>
+ <div class="modelhead"><span class="eyebrow">建筑模型</span>
+ <div class="tabs" id="modes"><button class="on" data-mode="solid"><svg><use href="#cube"/></svg>整体</button><button data-mode="split"><svg><use href="#layers"/></svg>分层</button><button data-mode="solo"><svg><use href="#focus"/></svg>单层</button><button data-mode="study">楼梯与电梯</button></div></div>
  <div id="studyTypes" class="tabs" aria-label="选择复核区域" hidden><button data-site="E">中庭梯</button><button data-site="N">北翼梯</button><button data-site="S">南翼梯</button><button data-site="L">电梯井</button></div>
- <div class="drawing"><canvas id="draft" aria-hidden="true"></canvas><canvas id="mesh" tabindex="0" aria-label="V4 图书馆，可拖动旋转、滚轮缩放，方向键调整视角，Home 复位"></canvas><canvas id="delta" aria-hidden="true"></canvas><span class="loading" id="loading">正在载入 V4 建筑模型</span></div>
+ <div class="drawing"><canvas id="draft" aria-hidden="true"></canvas><canvas id="mesh" tabindex="0" aria-label="V4 图书馆，可拖动旋转、滚轮缩放，方向键调整视角，Home 复位"></canvas><canvas id="delta" aria-hidden="true"></canvas><span class="loading" id="loading">正在载入建筑模型</span></div>
  <div class="rail" id="rail" aria-label="选择模型楼层"></div>
  <div class="tools"><button data-view="up" aria-label="放大"><svg><use href="#plus"/></svg></button><button data-view="down" aria-label="缩小"><svg><use href="#minus"/></svg></button><button data-view="reset" aria-label="恢复视角"><svg><use href="#refresh"/></svg></button><button data-view="expand" aria-label="切换大图"><svg><use href="#expand"/></svg></button></div>
  <div class="modelbottom"><div><button class="line btn" id="wire"><svg><use href="#cube"/></svg>线框</button><button class="btn" id="overlay" aria-pressed="false" title="在原稿上试叠本层 CAD">叠 CAD</button><label id="spread">间距<input title="拉开楼层" id="gap" type="range" min="1" max="22" value="9" step="0.5"></label></div>
@@ -48,18 +59,12 @@
  <p id="studySummary"></p><p id="studyIssue"></p>
  <div class="studyActions"><button class="btn" id="inspectPlan">查看局部图纸</button><button id="inspectOther">看东侧 B</button><button id="studyHow">核查依据 <svg><use href="#info"/></svg></button></div>
 </aside>
-<aside class="progress">
- <div class="topline"><span class="eyebrow">项目总进度</span><button id="method" aria-label="查看进度估算依据">工作量估算 <svg><use href="#info"/></svg></button></div>
- <div class="total"><div><strong id="total">—</strong><span>%</span></div><span id="phase">正在读取</span></div>
- <div role="progressbar" id="bar" aria-label="项目总进度" aria-valuemin="0" aria-valuemax="100"><div></div></div>
- <div class="stages" id="stages"></div>
- <div class="current"><span>正在推进</span><p id="focusText"></p></div>
-</aside>
+ <div class="process"><div class="groupTitle"><h2>七个重建阶段</h2><span>选择阶段，查看成果与待核事项</span></div><div class="stages" id="stages"></div></div>
 </div>
 <div class="readouts" id="metrics"></div>
 </section>
 <section id="plans">
-<div class="heading"><h2>楼层图纸</h2><p>北向上 · 红色为 V4 投影 · 单位 mm</p></div>
+<div class="heading"><h2><span aria-hidden="true">01</span>楼层图纸</h2><p>北向上 · 红色为 V4 投影 · 单位 mm</p></div>
 <div class="planHead"><div id="floors" class="tabs" aria-label="选择图纸楼层"></div>
  <div class="planShortcuts"><div id="annexTools" role="group" aria-label="附翼 C 梯" hidden><button class="btn" data-annex="n">北侧 C 梯</button><button class="btn" data-annex="s">南侧 C 梯</button></div>
  <a class="btn westLink" id="westLink" href="#west-lifts"><svg><use href="#focus"/></svg>西门电梯间</a></div></div>
@@ -89,11 +94,11 @@
 <div class="resources" id="downloads" aria-label="项目资料"></div>
 </section>
 <section id="evidence">
-<div class="heading"><h2>实拍空间对照</h2><p>点击放大 · 现场录像选帧</p></div>
+<div class="heading"><h2><span aria-hidden="true">02</span>实拍空间对照</h2><p>点击放大 · 现场录像选帧</p></div>
 <div id="gallery"></div>
 </section>
 <section id="records">
-<div class="heading"><h2>更新记录</h2><p id="stamp"></p></div>
+<div class="heading"><h2><span aria-hidden="true">03</span>更新记录</h2><p id="stamp"></p></div>
 <div class="logGrid">
  <aside class="logIndex" aria-label="更新时间轴">
   <ol id="timeline" aria-label="选择一条记录"></ol>
@@ -101,13 +106,13 @@
  </aside>
  <div class="logBody"><div id="events"></div>
 <div class="about"><h3>数据说明</h3><p id="about"></p><p>模型由 V4 原稿分切展示，楼梯按起步层组合，隐藏旧版桌椅、书架等占位。分层间距仅为看清内部结构。试叠线采用暂定平移，点击标高可切换到图纸原标高。施工图座位不计入现状。</p><p>这里展示研究过程中的简化图，原图与工程文件不随看板发布。图纸偏差来自留出点。纸张折痕和拍摄角度会影响结果，不能直接当作建筑施工误差。</p><p id="policy"></p><button class="btn" id="calc">查看估算方式 <svg><use href="#arrow"/></svg></button></div>
-<footer><span>河南大学 · 金明校区图书馆</span><span>数字重建 · 阶段预览</span><span id="version"></span></footer>
 </div></div></section>
+<footer><span>河南大学 · 金明校区图书馆<small>数字重建 · 阶段预览</small></span><span id="version"></span><a href="#scene">回到总览 <svg aria-hidden="true"><use href="#arrow"/></svg></a></footer>
 
 </main>
-<dialog id="modal"><div id="inside"></div><button id="x" class="btn" aria-label="关闭"><svg><use href="#cross"/></svg></button></dialog>
+<dialog id="modal" aria-label="档案详情"><div id="inside"></div><button id="x" class="btn" aria-label="关闭"><svg><use href="#cross"/></svg></button></dialog>
 <div id="toast" aria-live="polite"></div>
 <noscript>请在浏览器中启用 JavaScript 以查看楼层和进度。</noscript>
-<script type="module" src="app.js?v=ac3851cfb3"></script>
+<script type="module" src="app.js?v=39bd0af114"></script>
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "12eb53b5c39e402c9a2f03f724408b99"}'></script><!-- End Cloudflare Web Analytics -->
 </body></html>

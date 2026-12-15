@@ -1,0 +1,29 @@
+#inspectOther{font-size:13px;color:var(--sky)}.studyActions{gap:9px;flex-wrap:wrap}
+.heading{margin:65px 0 25px;align-items:baseline;gap:12px}
+.heading h2{font-size:clamp(25px,2.2vw,34px);letter-spacing:.06em;display:flex;align-items:center;gap:19px}
+.heading h2 span{font:italic .76em var(--serif);color:var(--red);letter-spacing:.015em;padding-right:18px;border-right:1px solid #bcbbb4}
+.heading p{font-size:13px;color:var(--sub)}
+.sheet,.viewport.blueprint,#studyPlan{--ink:#f7f5ef;--sub:#dee5e6;--red:#ffce9c;--tile:#253b4c;--rule:#4e6577;color:var(--ink);background:#1d3345}
+.sheet .tabs button.on,.blueprint .tabs button.on,.sheet .btn.on,.blueprint .rail button.on,.blueprint .btn.on{color:#1d3345;background:#fff9eb}
+.sheet .tools{right:10px}
+.viewport.blueprint .rail{left:7px;right:7px}
+@media(min-width:761px){.viewport.blueprint .rail{right:auto}}
+.viewport.blueprint:not(.inspecting) .drawing{top:103px}
+@media(max-width:760px){.viewport.blueprint:not(.inspecting) .drawing{top:78px}}
+@media(min-width:761px) and (max-height:490px){#datum{top:49px}.viewport.blueprint:not(.inspecting) .drawing{top:80px}}
+.viewport.blueprint .tools{right:7px}
+.viewport.blueprint .modelhead,.viewport.inspecting .modelhead{top:15px}
+.viewport.blueprint .modelbottom{bottom:15px}
+.viewport.blueprint .hint{bottom:22px}
+.viewport.blueprint .modelhead,.viewport.blueprint .modelbottom{left:16px;right:16px}
+#model.inspecting:not(.blueprint) #studyCaption{color:var(--ink)}
+footer{font-size:13px;color:var(--sub);margin-top:55px;padding:28px 0 44px;border-top:1px solid var(--rule)}
+footer small{display:block;font-size:12px}
+footer svg{transform:rotate(-90deg);height:15px;margin-left:6px}
+footer a{color:var(--red)}
+@media(hover:hover){
+ .stage:hover,.tools button:hover,.tabs button:not(.on):hover,.rail button:not(.on):hover,.btn:hover{background:var(--tint);color:var(--red)}
+ .sheet,.blueprint{--tint:#496277}
+ .sync:hover,nav a:hover,.shot:hover strong,#method:hover,footer a:hover{color:var(--red)}
+ .shot:hover img{transform:scale(1.04)}
+}

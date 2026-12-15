@@ -1,0 +1,75 @@
+/* A single viewport for the full model and the named stairs. */
+.modelhead .eyebrow{white-space:nowrap}
+#studyTypes{position:absolute;top:77px;left:50%;transform:translateX(-50%);z-index:2}
+#studyTypes button{height:29px;padding:0 11px;white-space:nowrap}
+#model.inspecting .drawing{top:119px;bottom:110px}
+#model.inspecting .modelbottom>div:first-child,.inspecting .hint{display:none}
+#studyCaption{position:absolute;bottom:78px;left:0;width:100%;text-align:center;color:#cce3f5;font:13px/1.5 system-ui,sans-serif;pointer-events:none}
+#studyTools{gap:10px}
+#inspector{min-width:0;padding:clamp(20px,1.7vw,30px);background:var(--tile);border:1px solid var(--rule);border-radius:var(--radius)}
+#inspector h2{margin:14px 0;font-size:clamp(20px,1.6vw,24px);letter-spacing:.01em}
+#inspector .eyebrow{color:var(--red)}
+#inspector p{font-size:14px;line-height:1.7;color:var(--sub);margin-top:12px}
+#inspector #studyIssue{color:var(--orange)}
+#studyHow,#closeStudy{color:var(--sub);font-size:13px;display:flex;align-items:center;gap:6px}
+#studyHow svg,#closeStudy svg{width:15px;height:15px}
+#studyPlan{background:#0a1625;border:1px solid #263c53;border-radius:3px;height:clamp(182px,24vh,258px);position:relative;overflow:hidden}
+#studyMap{width:100%;height:100%;display:block}
+#studyPlan span{position:absolute;right:10px;top:9px;font-size:11px;color:#9eb1c6;padding:2px 5px;background:#0b1627de;border-radius:4px}
+#studyKey,.studyActions,.inspectNum{display:flex;align-items:center;gap:18px}
+#studyKey{font-size:12px;color:var(--sub);gap:14px;margin:9px 0 13px;flex-wrap:wrap}
+#studyKey span:before{content:'';width:15px;height:2px;background:#126655;display:inline-block;vertical-align:middle;margin-right:6px}
+#studyKey span+span:before{background:#9c571c}
+#studyKey #conflictKey:before{background:#c04136}
+#studyConflict{color:#ffb5a7;border-color:#84554d}
+#studyConflict span{white-space:pre}
+#studyConflict.on{color:#ffddd1;background:#69352e;border-color:#ff9980}
+.difference .inspectNum:last-child strong{color:var(--orange)}
+@media(max-width:410px){#studyConflict span{display:none}#model.inspecting #studyTools{gap:4px}#model.inspecting .modelbottom .btn{padding:0 6px}#model.inspecting .modelbottom a svg{display:none}}
+#studyReadout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid var(--rule);padding:13px 0;gap:12px}
+.inspectNum{gap:8px;flex-wrap:wrap;font-size:12px;color:var(--sub);line-height:1.5}
+.inspectNum strong{font:500 23px/1.2 var(--serif);color:var(--ink)}
+.studyActions{margin-top:17px;justify-content:space-between}
+.studyActions .btn{color:var(--red)}
+#liftPins span[hidden]{display:none}
+#west-lifts .inModel{margin-left:0}
+#inStack{margin-left:auto!important;color:var(--red)}
+@media(max-width:1290px){#modes button svg{display:none}}
+@media(max-width:980px){
+ #inspector{padding:21px}
+ #model.inspecting{min-height:clamp(460px,58svh,650px)}
+}
+@media(min-width:761px) and (max-width:980px){
+ #studyPlan{float:left;width:45%;height:260px;margin-right:24px}
+ #inspector::after{content:"";display:block;clear:both}
+ #inspector .studyActions{justify-content:start}
+}
+@media(max-width:760px){
+ #model.inspecting{min-height:clamp(435px,59svh,620px)}
+ #model.inspecting .drawing{top:94px;bottom:133px;left:8px;right:40px}
+ #studyCaption{bottom:97px;font-size:12px}
+ #studyTypes{top:54px}
+ #studyTypes button{padding:0 10px;height:30px}
+ #inStack{margin-left:0!important}
+ #inspector{padding:18px}
+ #studyPlan{height:219px}
+ #studyTools{gap:6px}
+ #modes button{padding:0 8px}
+}
+@media(max-width:380px){
+ .modelhead .eyebrow{letter-spacing:0;font-size:12px}
+ #modes button{padding:0 7px}
+ #inspector{padding:15px}
+ .inspectNum{display:block}
+ .inspectNum strong{margin-right:6px}
+ #studyCaption{font-size:11px}
+ #studyTypes button{padding:0 9px}
+}
+@media(max-width:520px){
+ #west-lifts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #west-lifts .liftTools{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #west-lifts .liftTools button{padding:0 3px}
+ #west-lifts .inModel{justify-content:center}
+ #liftOrientation{display:none}
+}
+

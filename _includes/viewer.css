@@ -1,0 +1,36 @@
+/* The main figure is the live V4 viewport. */
+.viewport,.sheet,.report,.about{position:relative;min-width:0}
+.viewport,.sheet{isolation:isolate;overflow:hidden}
+.viewport{grid-area:model;min-height:clamp(485px,37vw,594px);background:#f1efe7}
+.viewport:not(.blueprint){background:radial-gradient(ellipse at center,#ece7dc,transparent 70%)}
+.viewport:not(.blueprint) #draft{mask-image:radial-gradient(ellipse at center,black 36%,transparent 75%)}
+.viewport[data-engine=canvas]:not(.blueprint) #draft{mask-image:none}
+.viewport.big,.sheet.big{position:fixed;z-index:15;inset:8px;min-height:0;box-shadow:0 0 0 24px var(--bg);grid-area:auto}
+.viewport.big:not(.blueprint){background:var(--bg)}
+body:has(.big),body:has(dialog[open]){overflow:hidden}
+.drawing{position:absolute;inset:60px 44px 65px 51px}
+.drawing canvas,.sheet canvas{position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.drawing canvas:active,.sheet canvas:active{cursor:grabbing}
+.loading,#planIssue{position:absolute;top:44%;width:100%;text-align:center;pointer-events:none;color:var(--sub);left:0}
+.modelhead,.modelbottom{position:absolute;z-index:2;left:13px;right:13px;pointer-events:none}
+.modelhead{top:4px}.modelbottom{bottom:8px}
+.modelhead>*,.modelbottom>*{pointer-events:auto}
+.modelhead .eyebrow{font-size:13px;font-weight:500;letter-spacing:.055em}
+.tabs,.btn,.tools,.rail{background:var(--tile);border:1px solid var(--rule);border-radius:var(--radius);gap:3px;padding:3px}
+.tabs button,.btn,.tools button,.rail button{display:inline-flex;justify-content:center;align-items:center;gap:6px;border-radius:2px;height:34px;padding:0 13px;font-size:13px;font-weight:500;color:var(--sub);white-space:nowrap}
+.btn{height:37px}
+.tabs svg,.btn svg,.modelbottom svg{width:16px;height:16px}
+.tabs button.on,.btn.on,.rail button.on{color:var(--tile);background:var(--ink)}
+.tools,.rail{display:flex;flex-direction:column;position:absolute;top:50%;transform:translateY(-50%);padding:3px}
+.tools{right:1px}.rail{left:2px}
+.viewport:not(.blueprint) .rail,.viewport:not(.blueprint) .tools{background:transparent;border-color:transparent}
+.rail button,.tools button{width:32px;height:32px;padding:0;font:500 13px var(--sans)}
+.rail button.on{background:var(--red);color:white}
+.modelbottom>div{gap:12px}
+.modelbottom a{color:var(--red);font-size:13px}
+.modelbottom a svg{margin-left:5px}
+#spread{color:var(--sub);display:flex;gap:10px;align-items:center;font-size:12px}
+#gap{width:96px;height:4px;margin:0;accent-color:var(--red)}
+.hint{position:absolute;bottom:15px;left:54%;transform:translateX(-50%);color:var(--sub);font-size:12px;pointer-events:none;max-width:27%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero:has(#model.inspecting){grid-template-columns:minmax(0,1.95fr) minmax(355px,1fr);grid-template-areas:'model inspector'}
+#inspector{grid-area:inspector}
