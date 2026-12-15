@@ -1,0 +1,60 @@
+/* PS1 | plates.css */
+.psHead,.psLaunch,.psTop,.psBar,.psLegend,.psMeter,.psBar>div{display:flex;align-items:center;gap:12px}
+.psLaunch{color:var(--red);font-size:13px;font-weight:500;white-space:nowrap;gap:4px;min-height:36px}
+.psLaunch svg{width:15px;height:15px}
+.planShortcuts{flex-wrap:wrap}
+#plates{width:min(1100px,95vw);max-height:94dvh;overscroll-behavior:contain;background:var(--bg)}
+.psTop{padding:17px 26px;border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:1;background:var(--tile)}
+.psTop h2{font-size:22px;letter-spacing:.05em}
+.psTop span{color:var(--sub);font-size:13px}
+#psClose{margin-left:auto;min-height:34px;font-size:14px;color:var(--red)}
+.psBody{padding:14px 26px 21px}
+.psBar{justify-content:space-between;font-size:14px;margin-bottom:12px}
+.psBar>div{gap:2px}
+.psBar button{padding:0 14px;border-radius:3px;min-height:36px}
+#plates button:disabled{opacity:.38;cursor:default}
+.psBar .on,#psStack[aria-pressed=true]{background:var(--ink);color:white}
+#psFloors .on{background:var(--red)}
+#psModes{padding:3px;border:1px solid var(--rule);background:var(--tile);border-radius:4px}
+#psCount{font-size:16px;color:var(--red);font-weight:500}
+.psDraw{display:grid;grid-template-columns:45fr 55fr;background:var(--tile);border:1px solid var(--rule)}
+.psDraw>div{min-width:0;padding:10px 14px 2px}
+.psDraw>div+div{border-left:1px solid var(--rule);background:linear-gradient(#fffefa,#f0ece3)}
+.psLegend{font-size:13px;color:var(--sub);min-height:32px}
+.psLegend b{font:600 17px/1.5 var(--serif);margin-right:auto;color:var(--ink)}
+.psLegend i{font-style:normal;white-space:nowrap}
+.psLegend i:before{content:'';display:inline-block;vertical-align:.15em;height:3px;width:15px;margin-right:5px;background:#99422e}
+.psLegend i+i:before{background:#285674}
+.psLegend i+i+i:before{background:#236860}
+.psLegend button{color:var(--red);height:32px;padding:0 8px;border-radius:3px}
+.psDraw canvas{width:100%;height:clamp(305px,44vh,490px);display:block;cursor:crosshair}
+#psSpace{touch-action:none;cursor:grab}
+#psSpace:active{cursor:grabbing}
+.psMeter{margin-top:14px;color:var(--ink);font-size:14px}
+.psMeter input{flex:1;min-width:50px;height:30px;accent-color:var(--red);margin:0}
+.psMeter output{min-width:14em;text-align:right}
+#psHint,#plates details{color:var(--sub);font-size:14px;margin-top:8px}
+#plates summary{cursor:pointer;color:var(--sky)}
+#plates details p{margin-top:6px;max-width:62em}
+@media(hover:hover){.psBar button:not(.on,:disabled):hover,.psLegend button:hover,.psLaunch:hover{color:var(--red);background:var(--tint)}}
+@media(max-width:960px){.psHead .eyebrow{display:none}.psBar button{padding:0 9px}.psLegend{gap:8px;font-size:12px}.psHead .psLaunch{font-size:12px}}
+@media(max-width:760px){.psBar{flex-direction:column;gap:7px}.psBar>div{width:100%}.psBar button{flex:1;padding:0 3px}.psBody{padding:10px 14px 18px}.psTop{padding:9px 14px}.psTop h2{font-size:18px}.psDraw>div{padding:6px 9px 1px}.psMeter{gap:8px;font-size:13px}.psLegend i:before{width:10px;margin-right:3px}.psDraw canvas{height:31vh;min-height:212px}.psLegend b{font-size:15px}#psCount{font-size:15px}.planShortcuts .psLaunch{font-size:12px}}
+@media(max-width:600px){#plates{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.psTop span{display:none}.psDraw{display:block}.psDraw>div+div{border-left:0;border-top:1px solid var(--rule)}.psDraw canvas{height:clamp(194px,25dvh,310px);min-height:0}.psBar{margin-bottom:7px;font-size:13px;gap:4px}.psBody{padding:6px 10px 17px}.psMeter{margin-top:7px;flex-wrap:wrap}.psMeter output{min-width:0}.psMeter input{height:33px}.psMeter label{font-size:12px}.psLegend{min-height:28px}.psLegend button{height:30px}.psLaunch svg{display:none}.psLaunch{letter-spacing:0}.psHead{gap:0}.psDraw>div{padding:3px 9px 0}#psHint,#plates details{font-size:13px}.psBar button{min-height:34px}}
+@media(max-width:359px){.psMeter output{font-size:12px}.psMeter{gap:4px}.psHead .psLaunch{font-size:11px}#psModes button{padding:0 2px}}
+#psPins{position:absolute;inset:0;pointer-events:none}
+#psPins button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font-size:12px;line-height:1;letter-spacing:.05em;padding:6px 9px;background:#fff9eb;color:#1d3345;border-radius:3px;white-space:nowrap}
+#psPins button:hover{color:white;background:#934533}
+#psNote{color:var(--sub);line-height:1.8;font-size:13px;margin:12px 0}
+#psNote strong{color:var(--ink)}
+#psNote span{margin-right:14px;white-space:nowrap}
+#psNote span:before{content:'';display:inline-block;width:11px;height:8px;background:#ab5535;margin-right:5px}
+#psNote span+span:before{background:#4a85bd}#psNote span+span+span:before{background:#235d57}
+#planMode button:disabled{opacity:.5;cursor:default}
+#sheet:has([data-plan=halls].on)+.report .legend span:last-child:has([style*="ffa294"]){display:none}
+@media(max-width:400px){#planMode button,#fold{padding-inline:6px}}
+@media(max-width:340px){#planMode{left:6px}#fold{right:6px}#planMode button{padding-inline:5px}#planMode{gap:1px}}
+.psLegend span{font-size:12px;color:var(--sub)}
+#psStack{scroll-margin-top:60px}
+#plates.stacked #psSpace{height:clamp(415px,55dvh,590px)}
+@media(max-width:600px){#plates.stacked #psSpace{height:clamp(410px,62dvh,600px)}}
+@media(max-width:359px){.psLegend span{display:none}}
