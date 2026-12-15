@@ -16,6 +16,8 @@
 #timeline a[aria-current] small,.update[data-current] .updateInfo b{color:var(--red);background:var(--tint)}
 #timeline a[aria-current]::after{content:"";position:absolute;left:var(--dot-x);top:54px;bottom:0;width:1px;background:var(--rule)}
 #timeline a:focus-visible{outline-offset:-2px}
+#skipTimeline{position:absolute;clip-path:inset(50%);pointer-events:none}
+#skipTimeline:focus-visible{clip-path:none;pointer-events:auto;background:var(--tile);padding:8px 12px;z-index:2}
 .jumpMenu,.updateInfo{display:none}
 .logBody{min-width:0}
 .logBody .about{margin-top:24px}
@@ -38,7 +40,7 @@
 @media(max-width:760px),(max-height:410px){
  .logGrid{display:block}
  #records .heading{padding-bottom:11px;border:0}
- #timeline{display:none}
+ #timeline,#skipTimeline{display:none}
  .logIndex{position:sticky;top:var(--topbar);z-index:4;margin:0;background:var(--bg);padding:7px 0 9px}
  .jumpMenu{display:flex;position:relative;align-items:center;background:var(--tile);height:44px;border:1px solid var(--rule);border-radius:4px;color:var(--red)}
  .jumpMenu span,.jumpMenu svg,.jumpMenu bdi{position:absolute;pointer-events:none}

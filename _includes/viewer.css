@@ -12,6 +12,10 @@ body:has(.big),body:has(dialog[open]){overflow:hidden}
 .drawing canvas,.sheet canvas{position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .drawing canvas:active,.sheet canvas:active{cursor:grabbing}
 .loading,#planIssue{position:absolute;top:44%;width:100%;text-align:center;pointer-events:none;color:var(--sub);left:0}
+#planIssue,.blueprint .loading{color:#fffefa}
+.loading button,#planIssue button{min-height:44px;padding:0 6px}
+.sheet :focus-visible,.blueprint :focus-visible{outline-color:#ffca85}
+.big canvas:focus-visible{outline-offset:-3px}
 .modelhead,.modelbottom{position:absolute;z-index:2;left:13px;right:13px;pointer-events:none}
 .modelhead{top:4px}.modelbottom{bottom:8px}
 .modelhead>*,.modelbottom>*{pointer-events:auto}

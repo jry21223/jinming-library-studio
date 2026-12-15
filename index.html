@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f6f0"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <meta name="description" content="从一楼中庭到八楼露台，逐层查看河南大学金明校区图书馆的三维模型、建筑图纸与实拍记录。"><meta property="og:title" content="金明图书馆数字重建档案 · 河南大学金明校区"><meta property="og:description" content="逐层探索图书馆的三维空间，对照建筑图纸和现场记录，查看七个阶段的重建进度。"><meta property="og:type" content="website"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="images/hall.webp"><meta property="og:image:width" content="480"><meta property="og:image:height" content="270"><meta property="og:image:alt" content="从二楼回廊望向图书馆中庭和题词墙"><title>金明图书馆数字重建档案 · 河南大学金明校区</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 50'%3E%3Cpath d='M2 42H70M19 39H53M22 36H50M1 24H16V39H3V24M57 24H71V39H57ZM2 29H16M2 34H16M57 29H70M57 34H70M16 39V10H22V36M56 39V10H50V36M10 10L29 3H43L62 10ZM16 16H22M16 22H22M16 28H22M50 16H56M50 22H56M50 28H56M26 11V27M32 11V27M40 11V27M46 11V27M24 27H48V29H24ZM28 30V36M34 30V36M38 30V36M44 30V36' stroke='%2398382c' stroke-width='2.8' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=b1fc521cf5">
+<link rel="stylesheet" href="studio.css?v=78582f2093">
 </head><body data-edition="archive">
 <svg id="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
@@ -40,9 +40,9 @@
  <div class="modelhead"><span class="eyebrow">建筑模型</span>
  <div class="tabs" id="modes"><button class="on" data-mode="solid"><svg><use href="#cube"/></svg>整体</button><button data-mode="split"><svg><use href="#layers"/></svg>分层</button><button data-mode="solo"><svg><use href="#focus"/></svg>单层</button><button data-mode="study">楼梯与电梯</button></div></div>
  <div id="studyTypes" class="tabs" aria-label="选择复核区域" hidden><button data-site="E">中庭梯</button><button data-site="N">北翼梯</button><button data-site="S">南翼梯</button><button data-site="L">电梯井</button></div>
- <div class="drawing"><canvas id="draft" aria-hidden="true"></canvas><canvas id="mesh" tabindex="0" aria-label="V4 图书馆，可拖动旋转、滚轮缩放，方向键调整视角，Home 复位"></canvas><canvas id="delta" aria-hidden="true"></canvas><span class="loading" id="loading">正在载入建筑模型</span></div>
+ <div class="drawing"><canvas id="draft" aria-hidden="true"></canvas><canvas id="mesh" tabindex="0" aria-label="V4 图书馆，可拖动旋转、滚轮缩放，方向键调整视角，Home 复位"></canvas><canvas id="delta" aria-hidden="true"></canvas><span class="loading" id="loading" role="status">正在载入建筑模型</span></div>
  <div class="rail" id="rail" aria-label="选择模型楼层"></div>
- <div class="tools"><button data-view="up" aria-label="放大"><svg><use href="#plus"/></svg></button><button data-view="down" aria-label="缩小"><svg><use href="#minus"/></svg></button><button data-view="reset" aria-label="恢复视角"><svg><use href="#refresh"/></svg></button><button data-view="expand" aria-label="切换大图"><svg><use href="#expand"/></svg></button></div>
+ <div class="tools"><button data-view="up" aria-label="放大"><svg><use href="#plus"/></svg></button><button data-view="down" aria-label="缩小"><svg><use href="#minus"/></svg></button><button data-view="reset" aria-label="恢复视角"><svg><use href="#refresh"/></svg></button><button data-view="expand" aria-pressed="false" aria-label="切换大图"><svg><use href="#expand"/></svg></button></div>
  <div class="modelbottom" id="modelTools"><div><button class="line btn" id="wire"><svg><use href="#cube"/></svg>线框</button><button class="btn" id="overlay" aria-pressed="false" title="在原稿上试叠本层 CAD">叠 CAD</button><label id="spread">间距<input title="拉开楼层" id="gap" type="range" min="1" max="22" value="9" step="0.5"></label></div>
  <div id="studyTools" hidden><button id="studyConflict" class="btn" aria-pressed="false" aria-label="叠加 V4 楼梯中间平台" title="叠加 V4 楼梯中间平台" hidden>叠<span> V4 </span>平台</button><button id="studyCut" class="btn" aria-pressed="false">原切片</button><button id="studyTop" class="btn">俯视</button></div>
  <a href="#plans" id="toPlan">查看平面图 <svg><use href="#open"/></svg></a></div>
@@ -87,7 +87,7 @@
  <div class="tabs" id="planMode"><button data-plan="paper">底图</button><button data-plan="mix" class="on">叠合</button><button data-plan="cad">CAD</button></div>
  <button id="fold" class="btn">显示折痕</button>
  <div id="versions"><select id="underlay" aria-label="选择底图版本"></select><button class="btn" id="points" aria-pressed="false">留出点</button></div>
- <div class="tools"><button data-paper="up" aria-label="放大图纸"><svg><use href="#plus"/></svg></button><button data-paper="down" aria-label="缩小图纸"><svg><use href="#minus"/></svg></button><button data-paper="reset" aria-label="图纸复位"><svg><use href="#refresh"/></svg></button><button data-paper="expand" aria-label="切换图纸大图"><svg><use href="#expand"/></svg></button></div>
+ <div class="tools"><button data-paper="up" aria-label="放大图纸"><svg><use href="#plus"/></svg></button><button data-paper="down" aria-label="缩小图纸"><svg><use href="#minus"/></svg></button><button data-paper="reset" aria-label="图纸复位"><svg><use href="#refresh"/></svg></button><button data-paper="expand" aria-pressed="false" aria-label="切换图纸大图"><svg><use href="#expand"/></svg></button></div>
  <div id="north">↑<br>N</div><div id="scale"></div><div id="planIssue" role="status"></div>
  </div>
  <div class="report" id="floorPanel" aria-live="polite"></div>
@@ -102,6 +102,7 @@
 <div class="heading"><h2><span aria-hidden="true">03</span>更新记录</h2><p id="stamp"></p></div>
 <div class="logGrid">
  <aside class="logIndex" aria-label="更新时间轴">
+  <button id="skipTimeline">跳至当前记录正文</button>
   <ol id="timeline" aria-label="选择一条记录"></ol>
   <label class="jumpMenu"><span>当前</span><bdi id="currentTime" aria-hidden="true"></bdi><select id="jump" aria-label="按时间跳到更新记录"></select><svg aria-hidden="true"><use href="#arrow"/></svg></label>
  </aside>
@@ -114,6 +115,6 @@
 <dialog id="modal" aria-label="档案详情"><div id="inside"></div><button id="x" class="btn" aria-label="关闭"><svg><use href="#cross"/></svg></button></dialog>
 <div id="toast" aria-live="polite"></div>
 <noscript>请在浏览器中启用 JavaScript 以查看楼层和进度。</noscript>
-<script type="module" src="app.js?v=b1fc521cf5"></script>
+<script type="module" src="app.js?v=78582f2093"></script>
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "12eb53b5c39e402c9a2f03f724408b99"}'></script><!-- End Cloudflare Web Analytics -->
 </body></html>

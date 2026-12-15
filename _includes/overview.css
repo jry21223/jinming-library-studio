@@ -15,9 +15,10 @@ h1 span{display:block;margin-top:9px;font-size:.58em;color:var(--red);letter-spa
 #method:after{content:"";position:absolute;inset:-10px}
 #method svg{width:14px;height:14px}
 #bar{background:#dfdbce;height:4px;margin:12px 0 22px}
-#bar div{background:var(--red);height:100%;transition:width .45s}
+#bar div{background:var(--red);height:100%;width:0;transition:width .45s}
 #phase{font-size:15px;font-weight:600;color:var(--red)}
 .current p{margin:6px 0 16px;line-height:1.83;color:var(--sub);font-size:15px;text-wrap:pretty}
+#focusText button{color:var(--red);text-decoration:underline;text-underline-offset:4px}
 .chronicle{display:inline-flex;align-items:center;gap:9px;min-height:35px;font-size:14px;letter-spacing:.045em;border-bottom:1px solid currentColor;color:var(--red)}
 .chronicle svg{width:14px;height:14px}
 .process{grid-area:stages;min-width:0}
