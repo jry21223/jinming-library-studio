@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f6f0"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <meta name="description" content="从一楼中庭到八楼露台，逐层查看河南大学金明校区图书馆的三维模型、建筑图纸与实拍记录。"><meta property="og:title" content="金明图书馆数字重建档案 · 河南大学金明校区"><meta property="og:description" content="逐层探索图书馆的三维空间，对照建筑图纸和现场记录，查看七个阶段的重建进度。"><meta property="og:type" content="website"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="images/hall.webp"><meta property="og:image:width" content="480"><meta property="og:image:height" content="270"><meta property="og:image:alt" content="从二楼回廊望向图书馆中庭和题词墙"><title>金明图书馆数字重建档案 · 河南大学金明校区</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 50'%3E%3Cpath d='M2 42H70M19 39H53M22 36H50M1 24H16V39H3V24M57 24H71V39H57ZM2 29H16M2 34H16M57 29H70M57 34H70M16 39V10H22V36M56 39V10H50V36M10 10L29 3H43L62 10ZM16 16H22M16 22H22M16 28H22M50 16H56M50 22H56M50 28H56M26 11V27M32 11V27M40 11V27M46 11V27M24 27H48V29H24ZM28 30V36M34 30V36M38 30V36M44 30V36' stroke='%2398382c' stroke-width='2.8' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=96db646bad">
+<link rel="stylesheet" href="studio.css?v=b1fc521cf5">
 </head><body data-edition="archive">
 <svg id="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
@@ -43,9 +43,10 @@
  <div class="drawing"><canvas id="draft" aria-hidden="true"></canvas><canvas id="mesh" tabindex="0" aria-label="V4 图书馆，可拖动旋转、滚轮缩放，方向键调整视角，Home 复位"></canvas><canvas id="delta" aria-hidden="true"></canvas><span class="loading" id="loading">正在载入建筑模型</span></div>
  <div class="rail" id="rail" aria-label="选择模型楼层"></div>
  <div class="tools"><button data-view="up" aria-label="放大"><svg><use href="#plus"/></svg></button><button data-view="down" aria-label="缩小"><svg><use href="#minus"/></svg></button><button data-view="reset" aria-label="恢复视角"><svg><use href="#refresh"/></svg></button><button data-view="expand" aria-label="切换大图"><svg><use href="#expand"/></svg></button></div>
- <div class="modelbottom"><div><button class="line btn" id="wire"><svg><use href="#cube"/></svg>线框</button><button class="btn" id="overlay" aria-pressed="false" title="在原稿上试叠本层 CAD">叠 CAD</button><label id="spread">间距<input title="拉开楼层" id="gap" type="range" min="1" max="22" value="9" step="0.5"></label></div>
+ <div class="modelbottom" id="modelTools"><div><button class="line btn" id="wire"><svg><use href="#cube"/></svg>线框</button><button class="btn" id="overlay" aria-pressed="false" title="在原稿上试叠本层 CAD">叠 CAD</button><label id="spread">间距<input title="拉开楼层" id="gap" type="range" min="1" max="22" value="9" step="0.5"></label></div>
  <div id="studyTools" hidden><button id="studyConflict" class="btn" aria-pressed="false" aria-label="叠加 V4 楼梯中间平台" title="叠加 V4 楼梯中间平台" hidden>叠<span> V4 </span>平台</button><button id="studyCut" class="btn" aria-pressed="false">原切片</button><button id="studyTop" class="btn">俯视</button></div>
  <a href="#plans" id="toPlan">查看平面图 <svg><use href="#open"/></svg></a></div>
+ <div class="modelbottom" id="facadeNote" hidden><small id="facadeText"><b>西门外观 · V4 原稿</b><br>题字、柱列调整与光照试验尚未合入。</small><button class="btn" id="facadeBack">返回记录</button></div>
  <div id="datum" hidden><span>试叠 · 平面位置暂定</span><button id="zswitch" title="点击切换高程基准">按本层对齐</button><button id="overInfo" aria-label="查看试叠依据"><svg><use href="#info"/></svg></button></div>
  <span class="hint" id="hint">拖动旋转 · 双击复位</span>
  <span id="studyCaption" hidden></span>
@@ -113,6 +114,6 @@
 <dialog id="modal" aria-label="档案详情"><div id="inside"></div><button id="x" class="btn" aria-label="关闭"><svg><use href="#cross"/></svg></button></dialog>
 <div id="toast" aria-live="polite"></div>
 <noscript>请在浏览器中启用 JavaScript 以查看楼层和进度。</noscript>
-<script type="module" src="app.js?v=96db646bad"></script>
+<script type="module" src="app.js?v=b1fc521cf5"></script>
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "12eb53b5c39e402c9a2f03f724408b99"}'></script><!-- End Cloudflare Web Analytics -->
 </body></html>

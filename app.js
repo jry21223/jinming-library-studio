@@ -2,7 +2,7 @@
 layout: null
 ---
 {% capture core %}{% include core-app.js %}{% endcapture %}{% capture before %}import {renderModel} from './model.js?v=ac3851cfb3'
-{% endcapture %}{% capture after %}import {renderModel} from './model.js?v=96db646bad'
+{% endcapture %}{% capture after %}import {renderModel} from './model.js?v=b1fc521cf5'
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}const building={mode:'split',floor:0,gap:9,line:false,overlay:false,byFloor:true,study:'E',slice:false,conflict:false}
 {% endcapture %}{% capture after %}const building={mode:'solid',floor:0,gap:9,line:false,overlay:false,byFloor:true,study:'E',slice:false,conflict:false}
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}let studyEast=false,studyZoom=null
@@ -42,15 +42,55 @@ layout: null
  const site=lift?'#lifts-'+f+(building.conflict?'-v4':''):'#stairs-'+f+'-'+s.toLowerCase()+(studyEast?'-b':'')
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}  reset();studyZoom=pick;mode='mix';active('#planMode button','plan',mode);draw()
 {% endcapture %}{% capture after %}  reset();studyZoom=pick;planSite={site:building.study,east:studyEast};mode='mix';active('#planMode button','plan',mode);draw()
+{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}$('#inStack').onclick=()=>{history.replaceState(null,'','#scene');openStudy('L',level)}
+{% endcapture %}{% capture after %}$('#inStack').onclick=()=>{history.replaceState(null,'','#scene');openStudy('L',level)}
+// These published records predate a dedicated exterior destination. Keep
+// their source fields intact and resolve only the six original log links.
+const facadeLogs=new Set([
+ 'log-20261215144703','log-20261215143729','log-20261215143443',
+ 'log-20261215124328','log-20261215123953','log-20261215120850'
+])
+let facadeOrigin=''
+function showFacade(origin=''){
+ if(!status)return
+ unbig();queuedWest=false
+ if(origin){
+  history.replaceState(null,'','#'+origin)
+  history.pushState({facadeOrigin:origin},'','#west-facade')
+ }
+ facadeOrigin=history.state?.facadeOrigin
+ Object.assign(building,{mode:'solid',floor:0,line:false,overlay:false})
+ buildingUI();view?.reset()
+ if(origin)$('#mesh').focus({preventScroll:true})
+ $('#model').scrollIntoView({behavior:'instant',block:'start'})
+}
+$('#facadeBack').onclick=()=>{
+ unbig()
+ if(history.state?.facadeOrigin)history.back()
+ else if(facadeOrigin&&ID(facadeOrigin))jumpTo(facadeOrigin)
+ else location.hash='records'
+}
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} if(inStudy()&&(!building.floor||building.floor===9))building.mode='split'
+ studyUI()
 {% endcapture %}{% capture after %} const f=building.floor
  if(f===9||!f){
   building.overlay=false
   if(inStudy())building.mode='split'
  }
+ if(location.hash==='#west-facade'&&(building.mode!=='solid'||f))history.replaceState(null,'','#scene')
+ const facade=location.hash==='#west-facade'
+ $('#facadeNote').hidden=!facade
+ $('#modelTools').hidden=$('#hint').hidden=facade
+ studyUI()
+ if(facade)$('#mesh').setAttribute('aria-describedby','facadeText')
+ else $('#mesh').removeAttribute('aria-describedby')
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} const f=building.floor
  if(f===9||!f)building.overlay=false
-{% endcapture %}{% capture after %}{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} if(e.key==='Escape')unbig()
+{% endcapture %}{% capture after %}{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} view?.set({...building,west:f>0&&f<9&&building.mode==='solo'&&!building.overlay?status.shafts?.levels[f-1]:null,overlay:building.overlay&&vectorRev===status.id})
+{% endcapture %}{% capture after %} view?.set({...building,facade,west:f>0&&f<9&&building.mode==='solo'&&!building.overlay?status.shafts?.levels[f-1]:null,overlay:building.overlay&&vectorRev===status.id})
+{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} if(inStudy()&&/^#(stairs|lifts)/.test(location.hash))history.replaceState(null,'','#scene')
+{% endcapture %}{% capture after %} if(location.hash==='#west-facade'||inStudy()&&/^#(stairs|lifts)/.test(location.hash))history.replaceState(null,'','#scene')
+{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} if(e.key==='Escape')unbig()
 {% endcapture %}{% capture after %} if(e.key==='Escape'&&!$('#plates')?.open)unbig()
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} const visible=!!status?.lobbies?.[level-1]&&!annexTarget&&mode!=='paper'
 {% endcapture %}{% capture after %} const visible=!!status?.lobbies?.[level-1]&&!annexTarget&&mode!=='paper'&&mode!=='halls'
@@ -81,14 +121,33 @@ layout: null
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} const go={scene:'查看分层模型',plans:'查看楼层图纸',evidence:'查看实拍对照',records:'查看更新记录'}
 {% endcapture %}{% capture after %} const go={scene:'查看建筑模型',plans:'查看楼层图纸',evidence:'查看实拍对照',records:'查看更新记录'}
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}  const key=b.dataset.go
-{% endcapture %}{% capture after %}  const key=b.dataset.go
+{% endcapture %}{% capture after %}  const key=b.dataset.destination||b.dataset.go
+  if(key==='west-facade'){showFacade(b.closest('article').id);return}
   if(key.startsWith('core-')){plateKit.link(key);return}
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} const top=scrollY+nodes[i].getBoundingClientRect().top-logTop()
+ endTarget=top>=document.documentElement.scrollHeight-innerHeight-1?{index:i,start:scrollY}:null
+ if(!initial)history.replaceState(null,'','#'+id)
 {% endcapture %}{% capture after %} // A fractional scroll target can leave the selected stamp just below its sticky edge.
  const top=Math.ceil(scrollY+nodes[i].getBoundingClientRect().top-logTop())
+ endTarget=top>=document.documentElement.scrollHeight-innerHeight-1?{index:i,start:scrollY}:null
+ if(!initial)history.replaceState(null,'','#'+id)
+ if(!$('#facadeNote').hidden)buildingUI()
+{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}window.addEventListener('hashchange',()=>location.hash==='#west-lifts'?showEntrance(false):studyLink()||annexLink()||lobbyLink()||jumpTo(location.hash.slice(1),true))
+{% endcapture %}{% capture after %}window.addEventListener('hashchange',()=>{
+ if(location.hash==='#west-facade')return showFacade()
+ if(!$('#facadeNote').hidden)buildingUI()
+ if(location.hash==='#west-lifts')return showEntrance(false)
+ studyLink()||annexLink()||lobbyLink()||jumpTo(location.hash.slice(1),true)
+})
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}  const related=markup(article,'button','related',(go.startsWith('lobby-')?'查看 '+floor+'F '+({n:'北侧',s:'南侧',both:'两侧'})[wing]+'候梯厅':go.startsWith('annex-')?'查看 '+floor+'F '+(wing==='n'?'北':'南')+'附翼 C 梯':label)+' ')
 {% endcapture %}{% capture after %}  const related=markup(article,'button','related',(go.startsWith('lobby-')?'查看 '+floor+'F '+({n:'北侧',s:'南侧',both:'两侧'})[wing]+'候梯厅':go.startsWith('annex-')?'查看 '+floor+'F '+(wing==='n'?'北':'南')+'附翼 C 梯':label)+' ')
   if(go.startsWith('core-'))related.textContent='对照 '+floor+'F '+({na:'西北',nb:'东北',sa:'西南',sb:'东南'})[wing]+'厅 '
+  if(go==='west-facade'||(go==='west'||go==='outside')&&facadeLogs.has(id)){
+   related.dataset.destination='west-facade';related.textContent='查看西门外观 '
+  }
+{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}    else if(location.hash==='#west-lifts')requestAnimationFrame(()=>showEntrance(false))
+{% endcapture %}{% capture after %}    else if(location.hash==='#west-lifts')requestAnimationFrame(()=>showEntrance(false))
+    else if(location.hash==='#west-facade')requestAnimationFrame(()=>showFacade())
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}  $('#linkStatus').textContent='已同步 '+date(status.time).slice(11);$('#sync').classList.remove('wait')
 {% endcapture %}{% capture after %}  const label=location.protocol==='file:'?'已同步 ':'更新于 '
   $('#linkStatus').textContent=label+date(status.time).slice(5).replace('-','.')

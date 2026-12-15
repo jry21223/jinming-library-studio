@@ -224,9 +224,11 @@ export async function renderModel(el,rev,book,shafts){
    const k=j*10,x=data.getInt16(k,true)/256,y=data.getInt16(k+2,true)/256,z=data.getInt16(k+4,true)/256
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}  const row={key,i,buffer,t,l,lines,hull:[...support.values()]}
 {% endcapture %}{% capture after %}  const row={key,i,buffer,t,l,soft,hull:[...support.values()]}
-{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} let w=0,h=0,pr=1,f=0,mode='split',blue=false,yaw=-2.57,pitch=.49,space=9,target=9,zoom=1,pan=[0,0],frame=0,count=0,shown=true
+{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} let study='E',slice=false,conflict=false
+ let w=0,h=0,pr=1,f=0,mode='split',blue=false,yaw=-2.57,pitch=.49,space=9,target=9,zoom=1,pan=[0,0],frame=0,count=0,shown=true
  const ax=gl&&['xyz','normal','kind'].map(x=>gl.getAttribLocation(program,x))
-{% endcapture %}{% capture after %} let w=0,h=0,pr=1,f=0,mode='solid',blue=false,yaw=-2.70,pitch=.36,space=0,target=0,zoom=1,pan=[0,0],frame=0,count=0,shown=true
+{% endcapture %}{% capture after %} let study='E',slice=false,conflict=false,facade=false
+ let w=0,h=0,pr=1,f=0,mode='solid',blue=false,yaw=-2.70,pitch=.36,space=0,target=0,zoom=1,pan=[0,0],frame=0,count=0,shown=true
  const ax=gl&&['xyz','normal','kind'].map(x=>gl.getAttribLocation(program,x))
  const attributes=gl&&[[3,gl.SHORT,0],[3,gl.BYTE,6],[1,gl.UNSIGNED_BYTE,9]]
  function bindMesh(buffer){
@@ -273,13 +275,37 @@ export async function renderModel(el,rev,book,shafts){
   }
 {% endcapture %}{% capture after %}  }else software.draw(ctx,list,{w,h,R,U,N,cx,cy,scale,f,cad,blue,moving:pts.size||space!==target,whole:mode==='solid'&&space===0,accent:!cad&&mode!=='solo'&&!inspecting})
 {% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>pts.delete(e.pointerId))
+ canvas.oncontextmenu=e=>e.preventDefault()
+ canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0016),.65,5);queue()},{passive:false})
+ function reset(){
+  centerWest=false
+  // Mirrored wing views clear the landing wall; see the tread visibility samples.
+  yaw=mode==='study'?(study==='L'?-2.79:study==='E'?.39:study==='N'?-1:1):-2.57
+  pitch=mode==='study'?(study==='L'?.42:study==='E'?.55:1.10):mode==='solo'?.9:.49
 {% endcapture %}{% capture after %} for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>{
   if(pts.delete(e.pointerId)&&software&&!pts.size)queue()
  })
-{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}  yaw=mode==='study'?(study==='L'?-2.79:study==='E'?.39:study==='N'?-1:1):-2.57
-  pitch=mode==='study'?(study==='L'?.42:study==='E'?.55:1.10):mode==='solo'?.9:.49
-{% endcapture %}{% capture after %}  yaw=mode==='study'?(study==='L'?-2.79:study==='E'?.39:study==='N'?-1:1):-2.70
+ canvas.oncontextmenu=e=>e.preventDefault()
+ canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0016),.65,5);queue()},{passive:false})
+ function front(){yaw=-Math.PI;pitch=.09;zoom=1;pan=[0,0];queue()}
+ function reset(){
+  centerWest=false
+  if(facade)return front()
+  // Mirrored wing views clear the landing wall; see the tread visibility samples.
+  yaw=mode==='study'?(study==='L'?-2.79:study==='E'?.39:study==='N'?-1:1):-2.70
   pitch=mode==='study'?(study==='L'?.42:study==='E'?.55:1.10):mode==='solo'?.9:.36
-{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}   kind:gl?'V4':'V4 · 线框兼容模式'}
-{% endcapture %}{% capture after %}   kind:'V4'}
+{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %} return {projectLines,tops,landings,front(){yaw=-Math.PI;pitch=.09;zoom=1;pan=[0,0];queue()},top(){yaw=-Math.PI/2;pitch=Math.PI/2;zoom=1;pan=[0,0];queue()},west(){centerWest=true;yaw=-Math.PI/2;pitch=1.32;zoom=1;pan=[0,0];queue()},set(state){
+{% endcapture %}{% capture after %} return {projectLines,tops,landings,front,top(){yaw=-Math.PI/2;pitch=Math.PI/2;zoom=1;pan=[0,0];queue()},west(){centerWest=true;yaw=-Math.PI/2;pitch=1.32;zoom=1;pan=[0,0];queue()},set(state){
+{% endcapture %}{% assign core = core | replace_first: before, after %}{% capture before %}    if(refocus)reset()
+    target=mode==='split'?state.gap:0
+    if(mode==='solo'||mode==='study')space=target
+    queue()
+   },zoom(v){zoom=clamp(zoom*v,.65,5);queue()},reset,
+   kind:gl?'V4':'V4 · 线框兼容模式'}
+{% endcapture %}{% capture after %}    if(refocus||facade!==!!state.facade){facade=!!state.facade;reset()}
+    target=mode==='split'?state.gap:0
+    if(facade||mode==='solo'||mode==='study')space=target
+    queue()
+   },zoom(v){zoom=clamp(zoom*v,.65,5);queue()},reset,
+   kind:'V4'}
 {% endcapture %}{% assign core = core | replace_first: before, after %}{{ core }}
