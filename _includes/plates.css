@@ -28,6 +28,16 @@
 .psLegend i+i+i:before{background:#236860}
 .psLegend button{color:var(--red);height:32px;padding:0 8px;border-radius:3px}
 .psDraw canvas{width:100%;height:clamp(305px,44vh,490px);display:block;cursor:crosshair}
+.psDoor{display:flex;align-items:center;gap:8px;font-size:13px;border-top:1px solid var(--rule)}
+.psDoor input{flex:1;min-width:40px;margin:0;height:36px;touch-action:none;accent-color:var(--red)}
+.psDoor output{width:3.6em;text-align:right;font-variant-numeric:tabular-nums}
+#psDetail{min-height:36px;min-width:4em;color:var(--sky);text-decoration:underline;text-underline-offset:4px}
+#psDoorText{min-height:25px;color:var(--sub);font-size:13px;line-height:1.5}
+#psDoorText[data-contact=相交]{color:var(--red);font-weight:600}
+#psDoorText[data-contact=共边]{color:#925211;font-weight:600}
+@media(min-width:601px){#psFlat{height:calc(clamp(305px,44vh,490px) - 62px)}}
+@media(min-width:601px) and (max-width:760px){#psFlat{height:max(188px,31vh)}#psSpace{height:max(250px,31vh + 62px)}}
+@media(max-width:359px){.psDoor{gap:5px;font-size:12px}#psDoorText{font-size:12px}}
 #psSpace{touch-action:none;cursor:grab}
 #psSpace:active{cursor:grabbing}
 .psMeter{margin-top:14px;color:var(--ink);font-size:14px}
@@ -58,3 +68,4 @@
 #plates.stacked #psSpace{height:clamp(415px,55dvh,590px)}
 @media(max-width:600px){#plates.stacked #psSpace{height:clamp(410px,62dvh,600px)}}
 @media(max-width:359px){.psLegend span{display:none}}
+@media(min-width:601px) and (max-height:500px){.psTop{padding-block:6px}#psFlat{height:clamp(152px,94dvh - 112px,243px);min-height:0}#psSpace{height:clamp(214px,94dvh - 50px,305px)}}

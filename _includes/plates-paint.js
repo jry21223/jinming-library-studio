@@ -4,8 +4,40 @@ const teal='#236860',blue='#285674',rust='#99422e',ink='#233743'
 const topFace=([x,y,r,t,b,z])=>[[x,y,z],[r,y,z],[r,t,z],[x,t,z]]
 const runId=part=>part.from+'-'+(part.layer==='UP'||part.layer==='IN-1'?0:1)
 const identity=part=>runId(part)+'-'+part.i
+const nextToDoor=row=>row.steps.find(p=>p.layer==='UP')||row.steps.at(-1)
+// Clip the two zero-thickness segments against the actual end tread in this cut.
+// At 90 degrees a shared edge is distinct from a line crossing the tread.
+function doorStudy(row,degrees){
+ const [x,y,t,source]=row.door,r=(t-y)/2,s=row.f===1?-1:1
+ const step=nextToDoor(row),box=step.box
+ const [l,b,u,v]=box,leaves=[],rad=Math.PI/180
+ let result='分开'
+ for(const a of [y,t]){
+  const point=k=>[x+s*r*Math.sin(k*rad),a+(a===y?1:-1)*r*(k===90?0:Math.cos(k*rad)),row.z]
+  const pivot=[x,a,row.z],tip=point(degrees),arc=Array.from({length:31},(_,i)=>point(i*3))
+  let lo=0,hi=1
+  for(let i=0;i<2;i++){
+   const p=pivot[i],d=tip[i]-p
+   if(!d){if(p<box[i]||p>box[i+2])hi=-1;continue}
+   const m=(box[i]-p)/d,n=(box[i+2]-p)/d
+   lo=Math.max(lo,Math.min(m,n));hi=Math.min(hi,Math.max(m,n))
+  }
+  const along=k=>pivot.map((p,i)=>p+k*(tip[i]-p)),hit=[]
+  if(hi>=lo){
+   const [cx,cy]=along((lo+hi)/2)
+   result=cx>l&&cx<u&&cy>b&&cy<v?'相交':hi>lo?'共边':'相切'
+   hit.push(along(lo),along(hi))
+  }
+  leaves.push({pivot,tip,arc,hit})
+ }
+ const origin=source==='C'?'图示':source==='NONE'?'四楼试绘':'试绘'
+ const text=origin+(s===1?'向东':'向西')+'开 · 与'+(step.layer==='UP'?'上行首级':'来梯末级')+result
+ const bounds=[[x+Math.min(0,s*r)-220,Math.min(y,b)-320],[Math.max(x+s*r,u)+260,Math.max(t,v)+320]]
+ return {leaves,result,text,bounds,step}
+}
 function drawPlate(canvas,cutaway,kind,theta,tilt,focus){
  const {f,h,frame,z}=cutaway,flat=kind==='plan',stack=kind==='stack'
+ const door=flat&&doorStudy(cutaway,+ID('psAngle').value),detail=flat&&doorZoom
  const W=canvas.clientWidth,H=canvas.clientHeight,q=Math.min(3,devicePixelRatio||1)
  if(!W||!H)return []
  canvas.width=Math.round(W*q);canvas.height=Math.round(H*q)
@@ -33,7 +65,7 @@ function drawPlate(canvas,cutaway,kind,theta,tilt,focus){
  }
  const pts=outlines.flatMap(o=>o.coords).concat(geometry.flatMap(({box})=>[...topFace(box),...topFace(box).map(([x,y])=>[x,y,box[4]])]),labels.map(l=>l[0]))
  if(flat)pts.push([frame[0],frame[1],z],[frame[2],frame[3],z])
- const xy=pts.map(project),x=xy.map(p=>p[0]),y=xy.map(p=>p[1]),l=Math.min(...x),r=Math.max(...x),a=Math.min(...y),b=Math.max(...y)
+ const xy=(detail?door.bounds:pts).map(project),x=xy.map(p=>p[0]),y=xy.map(p=>p[1]),l=Math.min(...x),r=Math.max(...x),a=Math.min(...y),b=Math.max(...y)
  const pad=stack?86:flat?20:32,scale=Math.min((W-pad)/(r-l),(H-(stack?45:flat?18:30))/(b-a))
  const px=v=>{const [x,y]=project(v);return [W/2+(x-(l+r)/2)*scale,H/2+(y-(a+b)/2)*scale]}
  function path(points,fill,line,width=1,closed=true){
@@ -54,8 +86,10 @@ function drawPlate(canvas,cutaway,kind,theta,tilt,focus){
    path(points,o.active?'#dfece8':null,color,flat?1.4:1)
    if(flat){const [[x,y],,[u,v]]=points;label([(x+u)/2,(y+v)/2],'井',teal,W<300?11:13)}
   }else{
-   path(points,null,o.door?(o.active?rust:'#ae9e92'):color,stack?1.5:3,false)
-   if(flat&&o.door)label([points[0][0]-25,(points[0][1]+points[1][1])/2],'梯门',rust,11)
+   if(flat&&o.door){
+    ctx.setLineDash([3,3]);path(points,null,'#b7907f',1,false);ctx.setLineDash([])
+    if(!detail)label([points[0][0]+(f===1?24:-24),(points[0][1]+points[1][1])/2],'梯门',rust,11)
+   }else path(points,null,o.door?(o.active?rust:'#ae9e92'):color,stack?1.5:3,false)
   }
  }
  // A box fully behind another on a separating axis must be painted first.
@@ -95,11 +129,30 @@ function drawPlate(canvas,cutaway,kind,theta,tilt,focus){
    path([[u,v],[u,w],[u-4,w-7*s],[u,w],[u+4,w-7*s]],null,'#fffefa',4,false)
    path([[u,v],[u,w],[u-4,w-7*s],[u,w],[u+4,w-7*s]],null,color,1.6,false)
   }
-  if(cutaway.conflict&&cutaway.mode!=='in')path(topFace([...cutaway.conflict,z,z]).map(px),null,'#ad2c26',2)
+  const [[left,bottom],,[right,top]]=topFace(door.step.box).map(px)
+  if(detail)label([(left+right)/2,(bottom+top)/2],door.step.layer==='UP'?'首级':'末级',ink,11)
   ctx.setLineDash([3,3]);for(const rect of cutaway.guards)path(topFace(rect).map(px),null,ink,1.2);ctx.setLineDash([])
+  for(const {pivot,tip,arc,hit} of door.leaves){
+   const hinge=px(pivot),end=px(tip)
+   if(hit.length&&door.result==='相交'){
+    // Clip the sector swept so far to this tread. Never shade its bounding box.
+    const [x,y]=hinge,start=Math.sign(px(arc[0])[1]-y)*Math.PI/2
+    ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip()
+    ctx.beginPath();ctx.moveTo(x,y)
+    ctx.arc(x,y,Math.hypot(end[0]-x,end[1]-y),start,Math.atan2(end[1]-y,end[0]-x),start*(end[0]-x)>0)
+    ctx.fillStyle='#c5312140';ctx.fill();ctx.restore()
+   }
+   ctx.setLineDash([3,3]);path(arc.map(px),null,rust,1.2,false);ctx.setLineDash([])
+   path([hinge,end],null,'#fffefa',5,false);path([hinge,end],null,ink,detail?3:2,false)
+   if(hit.length)path(hit.map(px),null,door.result==='共边'?'#ac6106':'#c53121',4,false)
+   ctx.beginPath();ctx.arc(...hinge,detail?4:2.6,0,Math.PI*2);ctx.fillStyle=rust;ctx.fill()
+  }
+  const info=ID('psDoorText')
+  if(info.textContent!==door.text){info.textContent=door.text;info.dataset.contact=door.result}
+  const unit=detail?.5:2,L=scale*1000*unit
+  if(detail){ctx.fillStyle='#fffefae6';ctx.fillRect(0,H-34,L+24,34);ctx.fillRect(W-46,0,46,30)}
   label([W-23,16],'北 ↑',ink,11)
-  const L=scale*2000
-  path([[12,H-15],[12,H-11],[12+L,H-11],[12+L,H-15]],null,ink,1,false);label([12+L/2,H-23],'2 m',ink,11)
+  path([[12,H-15],[12,H-11],[12+L,H-11],[12+L,H-15]],null,ink,1,false);label([12+L/2,H-23],unit+' m',ink,11)
  }
  const centers=labels.map(([pt])=>px(pt)[1])
  for(const [,n] of labels){
